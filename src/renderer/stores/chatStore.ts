@@ -289,6 +289,26 @@ export async function updateSession(sessionId: string, updater: Updater<Omit<Ses
   })
 }
 
+/**
+ * Updates a specific chat UI toggle state for a session.
+ * Merges with existing chatUIState so other toggles are preserved.
+ */
+export async function updateChatUIState(
+  sessionId: string,
+  toggleId: string,
+  value: boolean,
+): Promise<void> {
+  const session = await getSession(sessionId)
+  if (!session) return
+
+  await updateSession(sessionId, {
+    chatUIState: {
+      ...(session.chatUIState ?? {}),
+      [toggleId]: value,
+    },
+  })
+}
+
 // only update session cache without touching storage, for performance sensitive usage
 export async function updateSessionCache(sessionId: string, updater: Updater<Session>) {
   const session = await getSession(sessionId)

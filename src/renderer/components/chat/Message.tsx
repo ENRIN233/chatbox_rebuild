@@ -39,7 +39,7 @@ import { navigateToSettings } from '@/modals/Settings'
 import { copyToClipboard } from '@/packages/navigator'
 import { countWord } from '@/packages/word-count'
 import platform from '@/platform'
-import { getSession, useSession } from '@/stores/chatStore'
+import { getSession, updateChatUIState, useSession } from '@/stores/chatStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useUIStore } from '@/stores/uiStore'
 import '../../static/Block.css'
@@ -439,9 +439,7 @@ const _Message: FC<Props> = (props) => {
                               html={seg.content}
                               toggleStates={chatUIState}
                               onToggle={(toggleId, value) => {
-                                import('@/stores/chatStore').then(({ updateChatUIState }) => {
-                                  updateChatUIState(sessionId, toggleId, value)
-                                })
+                                updateChatUIState(sessionId, toggleId, value)
                               }}
                             />
                           ) : (
