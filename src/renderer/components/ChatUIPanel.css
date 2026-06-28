@@ -1,0 +1,82 @@
+.chat-ui-panel {
+  margin: 8px 0;
+}
+
+.chat-ui-panel details {
+  margin: 4px 0;
+  border: 1px solid var(--chatbox-border-primary, #e0e0e0);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.chat-ui-panel summary {
+  padding: 8px 12px;
+  cursor: pointer;
+  font-weight: 600;
+  background: var(--chatbox-background-secondary, #f5f5f5);
+  user-select: none;
+}
+
+.chat-ui-panel summary:hover {
+  filter: brightness(0.97);
+}
+
+.chat-ui-panel pre {
+  padding: 8px 12px;
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+
+.chat-ui-panel h1 {
+  font-size: 1.1em;
+  font-weight: 700;
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.chat-ui-panel .chat-ui-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.chat-ui-panel .chat-ui-toggle input[type="checkbox"] {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: #ccc;
+  border-radius: 11px;
+  transition: background 0.2s;
+  cursor: pointer;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.chat-ui-panel .chat-ui-toggle input[type="checkbox"]::before {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  top: 2px;
+  left: 2px;
+  background: white;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+.chat-ui-panel .chat-ui-toggle input[type="checkbox"]:checked {
+  background: var(--chatbox-tint-brand, #228be6);
+}
+
+.chat-ui-panel .chat-ui-toggle input[type="checkbox"]:checked::before {
+  transform: translateX(18px);
+}
