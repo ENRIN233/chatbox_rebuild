@@ -1,0 +1,58 @@
+<h2>AI 返回的 JSON 数据格式</h2>
+<p class="subtitle">你期望 AI 返回的交互数据长什么样？</p>
+
+<div class="section">
+  <h3>下面是一个示例格式，是否符合你的预期？</h3>
+  <pre style="background: #1e1e2e; color: #cdd6f4; padding: 16px; border-radius: 8px; font-size: 13px; line-height: 1.5; overflow-x: auto;">
+<code>好的，你进入了古老的森林深处……
+
+&#96;&#96;&#96;json
+{
+  "scene": {
+    "environment": "幽暗森林",
+    "weather": "薄雾",
+    "time": "黄昏"
+  },
+  "character": {
+    "name": "冒险者",
+    "hp": 85,
+    "max_hp": 100,
+    "mp": 30,
+    "max_mp": 50,
+    "status_effects": ["中毒"]
+  },
+  "interactive_options": [
+    { "id": "opt_1", "text": "🔥 使用火把驱散雾气" },
+    { "id": "opt_2", "text": "🧪 服用解毒药剂" },
+    { "id": "opt_3", "text": "👂 侧耳倾听周围动静" }
+  ]
+}
+&#96;&#96;&#96;
+
+你继续向前走去……
+</pre>
+</div>
+
+<div class="options">
+  <div class="option" data-choice="yes" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>差不多这个结构</h3>
+      <p>scene + character/stats + interactive_options 三部分</p>
+    </div>
+  </div>
+  <div class="option" data-choice="custom" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>结构不同</h3>
+      <p>我有自己的 JSON schema（后面再细说）</p>
+    </div>
+  </div>
+  <div class="option" data-choice="flexible" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>格式不固定</h3>
+      <p>不同场景字段不一样，需要灵活解析</p>
+    </div>
+  </div>
+</div>

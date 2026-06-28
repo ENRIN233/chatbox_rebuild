@@ -61,6 +61,9 @@ importers:
       cohere-ai:
         specifier: ^7.17.1
         version: 7.20.0
+      dompurify:
+        specifier: ^3.2.4
+        version: 3.3.1
       electron-debug:
         specifier: ^3.2.0
         version: 3.2.0
@@ -329,6 +332,9 @@ importers:
       '@types/d3':
         specifier: ^7.4.3
         version: 7.4.3
+      '@types/dompurify':
+        specifier: ^3.2.0
+        version: 3.2.0
       '@types/epub':
         specifier: ^0.0.11
         version: 0.0.11
@@ -5402,6 +5408,10 @@ packages:
 
   '@types/diff-match-patch@1.0.36':
     resolution: {integrity: sha512-xFdR6tkm0MWvBfO8xXCSsinYxHcqkQUlcHeSpMC2ukzOb6lwQAfDmW+Qt0AvlGd8HpsS28qKsB+oPeJn9I39jg==}
+
+  '@types/dompurify@3.2.0':
+    resolution: {integrity: sha512-Fgg31wv9QbLDA0SpTOXO3MaxySc4DKGLi8sna4/Utjo4r3ZRPdCt4UQee8BWr+Q5z21yifghREPJGYaEOEIACg==}
+    deprecated: This is a stub types definition. dompurify provides its own type definitions, so you do not need this installed.
 
   '@types/epub@0.0.11':
     resolution: {integrity: sha512-A6Az4n1mK7Xjx53h+ik2LeW0Mq1qbofyku7WO8U0tFMhId8BBi+FxQYaRYkkdmWyAAF5Oa66LVfmsrN474l3/g==}
@@ -19411,6 +19421,10 @@ snapshots:
   '@types/deep-eql@4.0.2': {}
 
   '@types/diff-match-patch@1.0.36': {}
+
+  '@types/dompurify@3.2.0':
+    dependencies:
+      dompurify: 3.3.1
 
   '@types/epub@0.0.11':
     dependencies:

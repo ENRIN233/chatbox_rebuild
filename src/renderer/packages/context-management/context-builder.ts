@@ -70,20 +70,44 @@ export function buildContextForSession(
 ): Message[] {
   const { threadId, keepToolCallRounds = 2, settings } = options ?? {}
 
+  let contextMessages: Message[]
+
   if (threadId && session.threads) {
     const thread = session.threads.find((t) => t.id === threadId)
     if (thread) {
-      return buildContextForThread(thread, { keepToolCallRounds, sessionSettings: session.settings, settings })
+      contextMessages = buildContextForThread(thread, { keepToolCallRounds, sessionSettings: session.settings, settings })
+    } else {
+      contextMessages = buildContextForAI({
+        messages: session.messages,
+        compactionPoints: session.compactionPoints,
+        keepToolCallRounds,
+        sessionSettings: session.settings,
+        settings,
+      })
     }
+  } else {
+    contextMessages = buildContextForAI({
+      messages: session.messages,
+      compactionPoints: session.compactionPoints,
+      keepToolCallRounds,
+      sessionSettings: session.settings,
+      settings,
+    })
   }
 
-  return buildContextForAI({
-    messages: session.messages,
-    compactionPoints: session.compactionPoints,
-    keepToolCallRounds,
-    sessionSettings: session.settings,
-    settings,
-  })
+  // Inject chat UI toggle instructions
+  const injection = injectChatUIInstructions(session.chatUIState)
+  if (injection) {
+    contextMessages.unshift({
+      id: 'chat-ui-state-injection',
+      role: 'system',
+      content: injection,
+      contentParts: [{ type: 'text', text: injection }],
+      timestamp: Date.now(),
+    } as Message)
+  }
+
+  return contextMessages
 }
 
 export function buildContextForThread(
@@ -127,4 +151,23 @@ function findLatestCompactionPoint(compactionPoints?: CompactionPoint[]): Compac
   return compactionPoints.reduce((latest, current) => {
     return current.createdAt > latest.createdAt ? current : latest
   })
+}
+
+/**
+ * Generates system instruction text based on active chat UI toggles.
+ * Returns null if no toggles are active.
+ */
+function injectChatUIInstructions(chatUIState?: Record<string, boolean>): string | null {
+  if (!chatUIState) return null
+
+  const lines: string[] = []
+
+  if (chatUIState.eavesdropping) {
+    lines.push(
+      '【系统通知】「偷听心声」已开启。请在回复中穿插NPC的内心独白、隐藏想法和真实感受，' +
+      '以明显区别于外部描写的格式呈现。',
+    )
+  }
+
+  return lines.length > 0 ? lines.join('\n') : null
 }
