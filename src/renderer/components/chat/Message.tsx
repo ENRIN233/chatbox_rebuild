@@ -30,6 +30,8 @@ import { Gallery, Item as GalleryItem } from 'react-photoswipe-gallery'
 import { trackJkClickEvent } from '@/analytics/jk'
 import { JK_EVENTS, JK_PAGE_NAMES } from '@/analytics/jk-events'
 import Markdown from '@/components/Markdown'
+import ChatUIPanel from '@/components/ChatUIPanel'
+import { splitChatUI } from '@/utils/splitChatUI'
 import { useFetchBlob } from '@/hooks/useBlob'
 import { useIsSmallScreen } from '@/hooks/useScreenChange'
 import { cn } from '@/lib/utils'
@@ -37,7 +39,7 @@ import { navigateToSettings } from '@/modals/Settings'
 import { copyToClipboard } from '@/packages/navigator'
 import { countWord } from '@/packages/word-count'
 import platform from '@/platform'
-import { getSession } from '@/stores/chatStore'
+import { getSession, useSession } from '@/stores/chatStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useUIStore } from '@/stores/uiStore'
 import '../../static/Block.css'
@@ -99,6 +101,9 @@ const _Message: FC<Props> = (props) => {
   } = useSettingsStore((state) => state)
 
   const isBubbleLayout = messageLayout === 'bubble'
+
+  const { session: currentSession } = useSession(sessionId)
+  const chatUIState = currentSession?.chatUIState ?? {}
 
   const [previewArtifact, setPreviewArtifact] = useState(autoPreviewArtifacts)
   const [shouldThrowError, setShouldThrowError] = useState(false)
@@ -426,16 +431,45 @@ const _Message: FC<Props> = (props) => {
                 ) : item.type === 'text' ? (
                   <div key={`text-${msg.id}-${index}`}>
                     {enableMarkdownRendering && !isCollapsed ? (
-                      <Markdown
-                        uniqueId={`${msg.id}-${index}`}
-                        enableLaTeXRendering={enableLaTeXRendering}
-                        enableMermaidRendering={enableMermaidRendering}
-                        generating={msg.generating}
-                        onCodeCopy={onCodeCopy}
-                        onPreviewWebpage={onPreviewWebpage}
-                      >
-                        {item.text || ''}
-                      </Markdown>
+                      !msg.generating ? (
+                        splitChatUI(item.text || '').map((seg, segIndex) =>
+                          seg.type === 'chat-ui' ? (
+                            <ChatUIPanel
+                              key={`cu-${msg.id}-${index}-${segIndex}`}
+                              html={seg.content}
+                              toggleStates={chatUIState}
+                              onToggle={(toggleId, value) => {
+                                import('@/stores/chatStore').then(({ updateChatUIState }) => {
+                                  updateChatUIState(sessionId, toggleId, value)
+                                })
+                              }}
+                            />
+                          ) : (
+                            <Markdown
+                              key={`md-${msg.id}-${index}-${segIndex}`}
+                              uniqueId={`${msg.id}-${index}`}
+                              enableLaTeXRendering={enableLaTeXRendering}
+                              enableMermaidRendering={enableMermaidRendering}
+                              generating={msg.generating}
+                              onCodeCopy={onCodeCopy}
+                              onPreviewWebpage={onPreviewWebpage}
+                            >
+                              {seg.content}
+                            </Markdown>
+                          )
+                        )
+                      ) : (
+                        <Markdown
+                          uniqueId={`${msg.id}-${index}`}
+                          enableLaTeXRendering={enableLaTeXRendering}
+                          enableMermaidRendering={enableMermaidRendering}
+                          generating={msg.generating}
+                          onCodeCopy={onCodeCopy}
+                          onPreviewWebpage={onPreviewWebpage}
+                        >
+                          {item.text || ''}
+                        </Markdown>
+                      )
                     ) : (
                       <div className="break-words [overflow-wrap:anywhere] whitespace-pre-line">
                         {needCollapse && isCollapsed ? `${item.text.slice(0, collapseThreshold)}...` : item.text}
