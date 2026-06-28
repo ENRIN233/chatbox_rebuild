@@ -279,6 +279,7 @@ export const SessionSchema = z.object({
   threads: z.array(SessionThreadSchema).optional(),
   threadName: z.string().optional(),
   messageForksHash: z.record(z.string(), MessageForkSchema).optional(),
+  chatUIState: z.record(z.string(), z.boolean()).optional(),
   compactionPoints: z.array(CompactionPointSchema).optional(),
 })
 
