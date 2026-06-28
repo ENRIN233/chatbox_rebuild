@@ -142,6 +142,27 @@ export async function orchestrateGeneration(
       maxContextMessageCount: settings.maxContextMessageCount,
     })
 
+    // Inject chat UI toggle instructions (e.g. eavesdropping) into context
+    const chatUIState = session.chatUIState
+    if (chatUIState && Object.keys(chatUIState).length > 0) {
+      const injectionLines: string[] = []
+      if (chatUIState.eavesdropping) {
+        injectionLines.push(
+          '【系统通知】「偷听心声」已开启。请在回复中穿插NPC的内心独白、隐藏想法和真实感受，' +
+          '以明显区别于外部描写的格式呈现。',
+        )
+      }
+      if (injectionLines.length > 0) {
+        const injectionText = injectionLines.join('\n')
+        promptMsgs.unshift({
+          id: `chat-ui-injection-${Date.now()}`,
+          role: 'system',
+          contentParts: [{ type: 'text', text: injectionText }],
+          timestamp: Date.now(),
+        } as Message)
+      }
+    }
+
     const infoParts: MessageContentParts = []
 
     if (
