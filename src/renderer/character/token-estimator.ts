@@ -41,7 +41,8 @@ export function estimateCharacterOverhead(character: CharacterCard): number {
     character.system_prompt,
     character.mes_example,
     character.post_history_instructions,
-  ].filter(Boolean).length + 1
+    character.first_mes,
+  ].filter(Boolean).length + 1 // +1 for the character definition block
   total += messageCount * 10
 
   return total

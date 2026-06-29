@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { estimateCharacterOverhead, CHARACTER_OVERHEAD_SAFETY_MARGIN } from '../token-estimator'
+import { estimateCharacterOverhead } from '../token-estimator'
 import { createDefaultCharacter } from '../types'
-import type { CharacterCard } from '../types'
 
 describe('estimateCharacterOverhead', () => {
   it('returns a small number for a minimal character with no text fields', () => {
