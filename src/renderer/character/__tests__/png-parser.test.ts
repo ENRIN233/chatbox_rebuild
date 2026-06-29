@@ -4,9 +4,27 @@ import {
   extractPNGChunks,
   findCharaChunk,
   decodeCharaText,
+  validatePNGSignature,
+  extractTextFromChunk,
 } from '../png-parser'
 import type { CharacterCard } from '../types'
 import type { PNGChunk } from '../png-parser'
+
+describe('validatePNGSignature', () => {
+  it('accepts a valid PNG signature', () => {
+    const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
+    expect(validatePNGSignature(sig)).toBe(true)
+  })
+
+  it('rejects wrong signature bytes', () => {
+    const sig = new Uint8Array([0, 0, 0, 0, 0, 0, 0, 0])
+    expect(validatePNGSignature(sig)).toBe(false)
+  })
+
+  it('rejects arrays shorter than the signature', () => {
+    expect(validatePNGSignature(new Uint8Array(4))).toBe(false)
+  })
+})
 
 describe('extractPNGChunks', () => {
   it('extracts chunks from a minimal valid PNG', () => {
@@ -31,6 +49,21 @@ describe('findCharaChunk', () => {
   it('returns undefined when no chara chunk exists', () => {
     const chunks: PNGChunk[] = [{ type: 'IHDR', data: new Uint8Array(13) }]
     expect(findCharaChunk(chunks)).toBeUndefined()
+  })
+})
+
+describe('extractTextFromChunk', () => {
+  it('extracts text after the null terminator', () => {
+    const encoder = new TextEncoder()
+    const data = encoder.encode('keyword\0Hello World')
+    const chunk: PNGChunk = { type: 'tEXt', data }
+    expect(extractTextFromChunk(chunk)).toBe('Hello World')
+  })
+
+  it('returns empty string when no null terminator found', () => {
+    const data = new TextEncoder().encode('no null byte here')
+    const chunk: PNGChunk = { type: 'tEXt', data }
+    expect(extractTextFromChunk(chunk)).toBe('')
   })
 })
 

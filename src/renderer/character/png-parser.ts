@@ -71,14 +71,12 @@ export function decodeCharaText(base64Text: string): CharacterCard {
   } catch {
     throw new Error('Corrupted character data: failed to decode base64 JSON')
   }
-  if (
-    json.spec === 'chara_card_v2' &&
-    json.chara &&
-    typeof json.chara === 'object'
-  ) {
-    return CharacterCardSchema.parse(json.chara)
-  }
-  return CharacterCardSchema.parse(json)
+  // V2: unwrap chara sub-object; V1: use flat structure
+  const data =
+    json.spec === 'chara_card_v2' && json.chara && typeof json.chara === 'object'
+      ? json.chara
+      : json
+  return CharacterCardSchema.parse(data)
 }
 
 export async function parseCharacterPNG(file: File): Promise<ParseResult> {
