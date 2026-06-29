@@ -30,37 +30,23 @@ export function buildCharacterContext(
   let idCounter = 0
   const genId = () => `char-ctx-${now}-${++idCounter}`
 
-  const result: Message[] = []
+  let result: Message[] = []
 
   // Layer 1: System Prompt
   if (character.system_prompt) {
-    result.push({
-      id: genId(),
-      role: 'system',
-      contentParts: [{ type: 'text', text: character.system_prompt }],
-      timestamp: now,
-    })
+    result.push(ctxMsg('system', character.system_prompt, genId(), now))
   }
 
   // Layer 3: Character Definition
-  result.push({
-    id: genId(),
-    role: 'system',
-    contentParts: [{ type: 'text', text: buildCharacterDef(character) }],
-    timestamp: now,
-  })
+  result.push(ctxMsg('system', buildCharacterDef(character), genId(), now))
 
   // Layer 3b: Dialogue Examples
   if (character.mes_example) {
-    result.push({
-      id: genId(),
-      role: 'system',
-      contentParts: [{
-        type: 'text',
-        text: `[对话示例]\n${replaceMacros(character.mes_example, character.name, userName)}`,
-      }],
-      timestamp: now,
-    })
+    result.push(ctxMsg(
+      'system',
+      `[对话示例]\n${replaceMacros(character.mes_example, character.name, userName)}`,
+      genId(), now,
+    ))
   }
 
   // Layer 5: Chat History (passthrough)
@@ -68,19 +54,19 @@ export function buildCharacterContext(
 
   // Layer 6: Author's Note (before last user message)
   if (character.post_history_instructions) {
-    const injected = injectAuthorNote(result, character.post_history_instructions)
-    result.length = 0
-    result.push(...injected)
+    result = injectAuthorNote(result, replaceMacros(character.post_history_instructions, character.name, userName))
   }
 
   // Greeting (only for new conversation)
   if (character.first_mes) {
-    const withGreeting = injectFirstMessage(result, character.first_mes, character.name, userName)
-    result.length = 0
-    result.push(...withGreeting)
+    result = injectFirstMessage(result, character.first_mes, character.name, userName)
   }
 
   return result
+}
+
+function ctxMsg(role: 'system' | 'assistant' | 'user', text: string, id: string, ts: number): Message {
+  return { id, role, contentParts: [{ type: 'text', text }], timestamp: ts } as Message
 }
 
 /**
