@@ -1,9 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Button, Flex, Grid, Stack, Text, LoadingOverlay } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
 import { useCallback, useEffect, useState } from 'react'
 import { getCharacterStore } from '@/character'
 import type { CharacterSummary } from '@/character'
+import { createSession } from '@/stores/chatStore'
 import { CharacterItem } from './-components/CharacterItem'
 import { CharacterDetailModal } from './-components/CharacterDetailModal'
 import { CharacterImportDialog } from './-components/CharacterImportDialog'
@@ -13,6 +14,7 @@ export const Route = createFileRoute('/characters/')({
 })
 
 function CharactersGallery() {
+  const navigate = useNavigate()
   const [characters, setCharacters] = useState<CharacterSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -53,11 +55,28 @@ function CharactersGallery() {
   )
 
   const handleStartChat = useCallback(
-    (_characterId: string, _characterName: string, _avatarBlobKey: string | null) => {
-      // TODO: Will be connected in Task 5 (session creation from character)
+    async (characterId: string, characterName: string, avatarBlobKey: string | null) => {
       setSelectedId(null)
+
+      try {
+        const session = await createSession({
+          type: 'chat',
+          name: characterName,
+          messages: [],
+          characterId,
+          characterName,
+          assistantAvatarKey: avatarBlobKey || undefined,
+        })
+
+        navigate({
+          to: '/session/$sessionId',
+          params: { sessionId: session.id },
+        })
+      } catch (err) {
+        console.error('[Character] Failed to create character session:', err)
+      }
     },
-    [],
+    [navigate],
   )
 
   return (
