@@ -1,4 +1,6 @@
 import { buildContext } from '@shared/context'
+import { buildCharacterContext, estimateCharacterOverhead, CHARACTER_OVERHEAD_SAFETY_MARGIN, getCharacterStore } from '@/character'
+import type { CharacterCard } from '@/character'
 import { ChatboxAIAPIError, OCRError } from '@shared/models/errors'
 import type { ChatStreamOptions, ModelStreamPart } from '@shared/models/types'
 import { type Message, type MessageContentParts, ModelProviderEnum } from '@shared/types'
@@ -141,6 +143,42 @@ export async function orchestrateGeneration(
       modelSupportToolUseForFile: model.isSupportToolUse('read-file'),
       maxContextMessageCount: settings.maxContextMessageCount,
     })
+
+    // ── Character context injection (Phase 0) ──
+    let characterData: CharacterCard | undefined
+    if (session.characterId) {
+      try {
+        const char = await getCharacterStore().get(session.characterId)
+        if (char) {
+          characterData = char
+          const overheadTokens = estimateCharacterOverhead(char)
+          const DEFAULT_CONTEXT_WINDOW = 128_000
+          const maxOutput = settings.maxTokens ?? 4096
+          const historyBudget = Math.max(
+            1000,
+            DEFAULT_CONTEXT_WINDOW - maxOutput - overheadTokens - CHARACTER_OVERHEAD_SAFETY_MARGIN,
+          )
+          const estimatedMessageCount = Math.max(1, Math.floor(historyBudget / 500))
+          if (estimatedMessageCount < messagesForPrompt.length) {
+            promptMsgs = await buildContext(messagesForPrompt, {
+              attachmentResolver,
+              compactionPoints: session.compactionPoints,
+              modelSupportToolUseForFile: model.isSupportToolUse('read-file'),
+              maxContextMessageCount: estimatedMessageCount,
+            })
+          }
+        }
+      } catch (err) {
+        console.warn('[Character] Failed to load character context:', err)
+      }
+    }
+
+    // ── Then build character context ──
+    if (characterData) {
+      promptMsgs = buildCharacterContext(promptMsgs, characterData, {
+        userName: 'User',
+      })
+    }
 
     // Inject chat UI toggle instructions (e.g. eavesdropping) into context
     const chatUIState = session.chatUIState
