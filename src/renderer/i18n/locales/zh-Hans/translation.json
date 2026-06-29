@@ -552,6 +552,7 @@
   "Network Proxy": "网络代理",
   "network proxy error tips": "因为你设置了代理地址 {{proxy}}，请检查代理服务器是否正常工作，或者考虑在设置中删除代理地址。",
   "New": "新建",
+  "Characters": "角色",
   "New Chat": "新对话",
   "New Creation": "新建创作",
   "New knowledge base name": "新知识库名称",

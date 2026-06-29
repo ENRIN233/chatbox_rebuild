@@ -10,6 +10,7 @@ import {
   IconMessageChatbot,
   IconPhotoPlus,
   IconSettingsFilled,
+  IconUsers,
 } from '@tabler/icons-react'
 import { useNavigate } from '@tanstack/react-router'
 import clsx from 'clsx'
@@ -265,6 +266,19 @@ export default function Sidebar() {
                 p="xs"
               />
 
+              <NavLink
+                c="chatbox-secondary"
+                className="rounded"
+                label={t('Characters')}
+                leftSection={<ScalableIcon icon={IconUsers} size={20} />}
+                onClick={() => {
+                  navigate({ to: '/characters' })
+                  setShowSidebar(false)
+                }}
+                variant="light"
+                p="xs"
+              />
+
               {!versionHook.isExceeded && (
                 <ActionIcon
                   variant="transparent"
@@ -303,6 +317,20 @@ export default function Sidebar() {
                   navigate({
                     to: '/copilots',
                   })
+                  if (isSmallScreen) {
+                    setShowSidebar(false)
+                  }
+                }}
+                variant="light"
+                p="xs"
+              />
+              <NavLink
+                c="chatbox-secondary"
+                className="rounded"
+                label={t('Characters')}
+                leftSection={<ScalableIcon icon={IconUsers} size={20} />}
+                onClick={() => {
+                  navigate({ to: '/characters' })
                   if (isSmallScreen) {
                     setShowSidebar(false)
                   }

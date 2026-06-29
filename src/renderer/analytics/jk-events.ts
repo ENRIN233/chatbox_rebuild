@@ -16,6 +16,7 @@ export const JK_PAGE_NAMES = {
   SETTING_PAGE: 'setting_page',
   IMAGE_PAGE: 'image_page',
   COPILOTS_PAGE: 'copilots_page',
+  CHARACTERS_PAGE: 'characters_page',
   HELP_PAGE: 'help_page',
   ABOUT_PAGE: 'about_page',
 } as const
