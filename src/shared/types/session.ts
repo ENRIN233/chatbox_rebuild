@@ -274,6 +274,9 @@ export const SessionSchema = z.object({
   hidden: z.boolean().optional(), // Hidden from session list (e.g., migrated picture sessions)
   copilotId: z.string().optional(),
   assistantAvatarKey: z.string().optional(),
+  // 🔴 NEW: Character card integration
+  characterId: z.string().optional(),
+  characterName: z.string().optional(),
   backgroundImage: ImageSourceSchema.optional(),
   settings: SessionSettingsSchema.optional(),
   threads: z.array(SessionThreadSchema).optional(),
