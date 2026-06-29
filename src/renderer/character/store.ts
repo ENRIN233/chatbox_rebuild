@@ -39,7 +39,7 @@ export function createCharacterStore(): CharacterStore {
   return {
     async list(): Promise<CharacterSummary[]> {
       const data = await getData()
-      return data.list.sort((a, b) => b.updatedAt - a.updatedAt)
+      return [...data.list].sort((a, b) => b.updatedAt - a.updatedAt)
     },
 
     async get(id: string): Promise<CharacterCard | null> {
