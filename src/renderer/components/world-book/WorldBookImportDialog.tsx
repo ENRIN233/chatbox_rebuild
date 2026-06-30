@@ -14,6 +14,7 @@ import {
 } from '@mantine/core'
 import { IconUpload, IconAlertCircle, IconFileText } from '@tabler/icons-react'
 import { useDropzone } from 'react-dropzone'
+import { useTranslation } from 'react-i18next'
 import { getWorldBookStore } from '@/character/world-book'
 
 interface WorldBookImportDialogProps {
@@ -25,6 +26,7 @@ interface WorldBookImportDialogProps {
 type DialogState = 'idle' | 'parsing' | 'preview' | 'importing' | 'error'
 
 export function WorldBookImportDialog({ opened, onClose, onImported }: WorldBookImportDialogProps) {
+  const { t } = useTranslation()
   const [state, setState] = useState<DialogState>('idle')
   const [bookData, setBookData] = useState<{ name: string; entryCount: number } | null>(null)
   const [name, setName] = useState('')
@@ -105,7 +107,7 @@ export function WorldBookImportDialog({ opened, onClose, onImported }: WorldBook
     <Modal
       opened={opened}
       onClose={handleCancel}
-      title="Import World Book"
+      title={t('Import World Book')}
       size="md"
       closeOnClickOutside={!isLocked}
       closeOnEscape={!isLocked}
@@ -132,12 +134,12 @@ export function WorldBookImportDialog({ opened, onClose, onImported }: WorldBook
             <input {...dropzone.getInputProps()} />
             <IconUpload size={36} stroke={1.5} style={{ color: 'var(--mantine-color-gray-5)' }} />
             <Stack gap={2} align="center">
-              <Text size="sm" fw={500}>Drop a world book JSON file here</Text>
-              <Text size="xs" c="dimmed">Supports SillyTavern world book exports (.json)</Text>
+              <Text size="sm" fw={500}>{t('Drop a world book JSON file here')}</Text>
+              <Text size="xs" c="dimmed">{t('Supports SillyTavern world book exports (.json)')}</Text>
             </Stack>
           </Box>
           <Button variant="light" fullWidth onClick={() => dropzone.open()} leftSection={<IconUpload size={16} />}>
-            Browse Files
+            {t('Browse Files')}
           </Button>
         </Stack>
       )}
@@ -146,7 +148,7 @@ export function WorldBookImportDialog({ opened, onClose, onImported }: WorldBook
         <Box pos="relative" style={{ minHeight: 160 }}>
           <LoadingOverlay visible zIndex={1000} overlayProps={{ radius: 'sm', blur: 2 }} />
           <Stack align="center" justify="center" style={{ minHeight: 160 }}>
-            <Text size="sm" c="dimmed">Parsing world book...</Text>
+            <Text size="sm" c="dimmed">{t('Parsing world book...')}</Text>
           </Stack>
         </Box>
       )}
@@ -156,17 +158,17 @@ export function WorldBookImportDialog({ opened, onClose, onImported }: WorldBook
           <Group gap="xs">
             <IconFileText size={20} />
             <Text fw={600} size="sm">{bookData.name}</Text>
-            <Badge size="sm" variant="light">{bookData.entryCount} entries</Badge>
+            <Badge size="sm" variant="light">{t('{{count}} entries', { count: bookData.entryCount })}</Badge>
           </Group>
           <TextInput
-            label="World Book Name"
+            label={t('World Book Name')}
             value={name}
             onChange={(e) => setName(e.currentTarget.value)}
-            placeholder="Enter a name for this world book"
+            placeholder={t('Enter a name for this world book')}
           />
           <Flex gap="sm" justify="flex-end">
-            <Button variant="default" onClick={handleCancel}>Cancel</Button>
-            <Button onClick={handleConfirm}>Import</Button>
+            <Button variant="default" onClick={handleCancel}>{t('Cancel')}</Button>
+            <Button onClick={handleConfirm}>{t('Import')}</Button>
           </Flex>
         </Stack>
       )}
@@ -175,19 +177,19 @@ export function WorldBookImportDialog({ opened, onClose, onImported }: WorldBook
         <Box pos="relative" style={{ minHeight: 160 }}>
           <LoadingOverlay visible zIndex={1000} overlayProps={{ radius: 'sm', blur: 2 }} />
           <Stack align="center" justify="center" style={{ minHeight: 160 }}>
-            <Text size="sm" c="dimmed">Importing world book...</Text>
+            <Text size="sm" c="dimmed">{t('Importing world book...')}</Text>
           </Stack>
         </Box>
       )}
 
       {state === 'error' && (
         <Stack gap="md">
-          <Alert variant="light" color="red" icon={<IconAlertCircle size={16} />} title="Import Failed">
+          <Alert variant="light" color="red" icon={<IconAlertCircle size={16} />} title={t('Import Failed')}>
             {error}
           </Alert>
           <Flex gap="sm" justify="flex-end">
-            <Button variant="default" onClick={handleCancel}>Cancel</Button>
-            <Button variant="outline" onClick={handleTryAgain}>Try Again</Button>
+            <Button variant="default" onClick={handleCancel}>{t('Cancel')}</Button>
+            <Button variant="outline" onClick={handleTryAgain}>{t('Try Again')}</Button>
           </Flex>
         </Stack>
       )}

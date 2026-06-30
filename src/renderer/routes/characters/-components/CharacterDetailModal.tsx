@@ -316,17 +316,17 @@ export function CharacterDetailModal({
             {/* World Book Binding */}
             <Stack gap={4}>
               <Text fw={600} size="sm" c="chatbox-secondary">
-                World Book
+                {t('World Book')}
               </Text>
               <Select
-                placeholder={worldBooks.length === 0 ? 'No world books available. Import one in Settings.' : 'Bind a world book...'}
+                placeholder={worldBooks.length === 0 ? t('No world books available. Import one in Settings.') : t('Bind a world book...')}
                 data={worldBooks.map((wb) => ({ value: wb.id, label: wb.name }))}
                 value={boundWorldBookId}
                 onChange={(val) => handleWorldBookChange(val)}
                 clearable
                 searchable
                 leftSection={<IconBook size={16} />}
-                nothingFoundMessage="No world books found"
+                nothingFoundMessage={t('No world books found')}
               />
             </Stack>
 

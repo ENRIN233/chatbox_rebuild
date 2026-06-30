@@ -4,6 +4,16 @@ import { screen } from '@testing-library/react'
 import { renderWithMantine } from '../../test-utils'
 import { WorldBookEntryItem } from '../WorldBookEntryItem'
 
+// Mock i18next
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, opts?: any) => {
+      if (opts?.count) return `${opts.count} ${opts.count === 1 ? 'entry' : 'entries'}`
+      return key
+    },
+  }),
+}))
+
 describe('WorldBookEntryItem', () => {
   it('renders the world book name', () => {
     renderWithMantine(<WorldBookEntryItem id="wb-1" name="Test World" entryCount={5} onDelete={() => {}} />)

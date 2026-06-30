@@ -16,6 +16,7 @@ import {
 } from '@mantine/core'
 import { IconUpload, IconAlertCircle, IconFileText } from '@tabler/icons-react'
 import { useDropzone } from 'react-dropzone'
+import { useTranslation } from 'react-i18next'
 import { getPresetStore } from '@/character/presets'
 
 interface PresetImportDialogProps {
@@ -27,6 +28,7 @@ interface PresetImportDialogProps {
 type DialogState = 'idle' | 'parsing' | 'preview' | 'importing' | 'error'
 
 export function PresetImportDialog({ opened, onClose, onImported }: PresetImportDialogProps) {
+  const { t } = useTranslation()
   const [state, setState] = useState<DialogState>('idle')
   const [presetData, setPresetData] = useState<{ name: string; mainPrompt: string; promptCount: number } | null>(null)
   const [name, setName] = useState('')
@@ -109,7 +111,7 @@ export function PresetImportDialog({ opened, onClose, onImported }: PresetImport
     <Modal
       opened={opened}
       onClose={handleCancel}
-      title="Import Preset"
+      title={t("Import Preset")}
       size="md"
       closeOnClickOutside={!isLocked}
       closeOnEscape={!isLocked}
@@ -136,8 +138,8 @@ export function PresetImportDialog({ opened, onClose, onImported }: PresetImport
             <input {...dropzone.getInputProps()} />
             <IconUpload size={36} stroke={1.5} style={{ color: 'var(--mantine-color-gray-5)' }} />
             <Stack gap={2} align="center">
-              <Text size="sm" fw={500}>Drop a preset JSON file here</Text>
-              <Text size="xs" c="dimmed">Supports SillyTavern preset exports (.json)</Text>
+              <Text size="sm" fw={500}>{t("Drop a preset JSON file here")}</Text>
+              <Text size="xs" c="dimmed">{t("Supports SillyTavern preset exports (.json)")}</Text>
             </Stack>
           </Box>
           <Button variant="light" fullWidth onClick={() => dropzone.open()} leftSection={<IconUpload size={16} />}>
@@ -150,7 +152,7 @@ export function PresetImportDialog({ opened, onClose, onImported }: PresetImport
         <Box pos="relative" style={{ minHeight: 160 }}>
           <LoadingOverlay visible zIndex={1000} overlayProps={{ radius: 'sm', blur: 2 }} />
           <Stack align="center" justify="center" style={{ minHeight: 160 }}>
-            <Text size="sm" c="dimmed">Parsing preset...</Text>
+            <Text size="sm" c="dimmed">{t("Parsing preset...")}</Text>
           </Stack>
         </Box>
       )}
@@ -165,7 +167,7 @@ export function PresetImportDialog({ opened, onClose, onImported }: PresetImport
 
           {presetData.mainPrompt && (
             <Box>
-              <Text size="xs" fw={600} c="dimmed" mb={4}>Main Prompt Preview</Text>
+              <Text size="xs" fw={600} c="dimmed" mb={4}>{t("Main Prompt Preview")}</Text>
               <ScrollArea h={80}>
                 <Code block>{presetData.mainPrompt}</Code>
               </ScrollArea>
@@ -173,15 +175,15 @@ export function PresetImportDialog({ opened, onClose, onImported }: PresetImport
           )}
 
           <TextInput
-            label="Preset Name"
+            label={t("Preset Name")}
             value={name}
             onChange={(e) => setName(e.currentTarget.value)}
-            placeholder="Enter a name for this preset"
+            placeholder={t("Enter a name for this preset")}
           />
 
           <Flex gap="sm" justify="flex-end">
-            <Button variant="default" onClick={handleCancel}>Cancel</Button>
-            <Button onClick={handleConfirm}>Import</Button>
+            <Button variant="default" onClick={handleCancel}>{t("Cancel")}</Button>
+            <Button onClick={handleConfirm}>{t("Import")}</Button>
           </Flex>
         </Stack>
       )}
@@ -190,19 +192,19 @@ export function PresetImportDialog({ opened, onClose, onImported }: PresetImport
         <Box pos="relative" style={{ minHeight: 160 }}>
           <LoadingOverlay visible zIndex={1000} overlayProps={{ radius: 'sm', blur: 2 }} />
           <Stack align="center" justify="center" style={{ minHeight: 160 }}>
-            <Text size="sm" c="dimmed">Importing preset...</Text>
+            <Text size="sm" c="dimmed">{t("Importing preset...")}</Text>
           </Stack>
         </Box>
       )}
 
       {state === 'error' && (
         <Stack gap="md">
-          <Alert variant="light" color="red" icon={<IconAlertCircle size={16} />} title="Import Failed">
+          <Alert variant="light" color="red" icon={<IconAlertCircle size={16} />} title={t("Import Failed")}>
             {error}
           </Alert>
           <Flex gap="sm" justify="flex-end">
-            <Button variant="default" onClick={handleCancel}>Cancel</Button>
-            <Button variant="outline" onClick={handleTryAgain}>Try Again</Button>
+            <Button variant="default" onClick={handleCancel}>{t("Cancel")}</Button>
+            <Button variant="outline" onClick={handleTryAgain}>{t("Try Again")}</Button>
           </Flex>
         </Stack>
       )}

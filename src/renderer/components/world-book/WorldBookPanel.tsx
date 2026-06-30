@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Stack, Text, Button, Group, Loader, Alert } from '@mantine/core'
 import { IconPlus, IconAlertCircle, IconBookOff } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
 import { getWorldBookStore } from '@/character/world-book'
 import { WorldBookEntryItem } from './WorldBookEntryItem'
 import { WorldBookImportDialog } from './WorldBookImportDialog'
@@ -11,6 +12,7 @@ interface WorldBookPanelProps {
 }
 
 export function WorldBookPanel({ onBookSelect, selectedBookId }: WorldBookPanelProps) {
+  const { t } = useTranslation()
   const [books, setBooks] = useState<Array<{ id: string; name: string; entryCount: number }>>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -23,12 +25,12 @@ export function WorldBookPanel({ onBookSelect, selectedBookId }: WorldBookPanelP
       const store = getWorldBookStore()
       const list = await store.list()
       setBooks(list)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load world books.')
+    } catch {
+      setError(t('Failed to load world books.'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     loadBooks()
@@ -39,10 +41,10 @@ export function WorldBookPanel({ onBookSelect, selectedBookId }: WorldBookPanelP
       const store = getWorldBookStore()
       await store.delete(id)
       setBooks((prev) => prev.filter((b) => b.id !== id))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete world book.')
+    } catch {
+      setError(t('Failed to delete world book.'))
     }
-  }, [])
+  }, [t])
 
   const handleImported = useCallback((_bookId: string) => {
     loadBooks()
@@ -52,7 +54,7 @@ export function WorldBookPanel({ onBookSelect, selectedBookId }: WorldBookPanelP
     return (
       <Stack align="center" py="xl">
         <Loader size="sm" />
-        <Text size="sm" c="dimmed">Loading world books...</Text>
+        <Text size="sm" c="dimmed">{t('Loading world books...')}</Text>
       </Stack>
     )
   }
@@ -60,14 +62,14 @@ export function WorldBookPanel({ onBookSelect, selectedBookId }: WorldBookPanelP
   return (
     <Stack gap="sm">
       <Group justify="space-between" align="center">
-        <Text size="sm" fw={600}>World Books</Text>
+        <Text size="sm" fw={600}>{t('World Books')}</Text>
         <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={() => setImportOpened(true)}>
-          Import
+          {t('Import')}
         </Button>
       </Group>
 
       {error && (
-        <Alert variant="light" color="red" icon={<IconAlertCircle size={14} />} title="Error" withCloseButton onClose={() => setError('')}>
+        <Alert variant="light" color="red" icon={<IconAlertCircle size={14} />} title={t('Error')} withCloseButton onClose={() => setError('')}>
           {error}
         </Alert>
       )}
@@ -75,9 +77,9 @@ export function WorldBookPanel({ onBookSelect, selectedBookId }: WorldBookPanelP
       {!loading && books.length === 0 && (
         <Stack align="center" py="lg" gap="xs">
           <IconBookOff size={32} style={{ color: 'var(--mantine-color-gray-5)' }} />
-          <Text size="sm" c="dimmed">No world books imported yet</Text>
+          <Text size="sm" c="dimmed">{t('No world books imported yet')}</Text>
           <Button size="xs" variant="outline" onClick={() => setImportOpened(true)} leftSection={<IconPlus size={12} />}>
-            Import your first world book
+            {t('Import your first world book')}
           </Button>
         </Stack>
       )}
