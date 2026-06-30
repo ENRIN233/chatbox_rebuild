@@ -2,9 +2,11 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Button, Flex, Grid, Stack, Text, LoadingOverlay } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
 import { useCallback, useEffect, useState } from 'react'
-import { getCharacterStore } from '@/character'
+import { getCharacterStore, replaceMacros } from '@/character'
 import type { CharacterSummary } from '@/character'
+import type { Message } from '@shared/types'
 import { createSession } from '@/stores/chatStore'
+import { v4 as uuidv4 } from 'uuid'
 import { CharacterItem } from './-components/CharacterItem'
 import { CharacterDetailModal } from './-components/CharacterDetailModal'
 import { CharacterImportDialog } from './-components/CharacterImportDialog'
@@ -55,17 +57,33 @@ function CharactersGallery() {
   )
 
   const handleStartChat = useCallback(
-    async (characterId: string, characterName: string, avatarBlobKey: string | null) => {
+    async (characterId: string, characterName: string, avatarBlobKey: string | null, selectedGreeting: string, worldBookId?: string, presetId?: string) => {
       setSelectedId(null)
 
       try {
+        // Pre-seed the selected greeting as the first assistant message
+        let messages: Message[] = []
+        if (selectedGreeting) {
+          const greetingText = replaceMacros(selectedGreeting, characterName, 'User')
+          messages = [
+            {
+              id: uuidv4(),
+              role: 'assistant',
+              contentParts: [{ type: 'text', text: greetingText }],
+              timestamp: Date.now(),
+            } as Message,
+          ]
+        }
+
         const session = await createSession({
           type: 'chat',
           name: characterName,
-          messages: [],
+          messages,
           characterId,
           characterName,
           assistantAvatarKey: avatarBlobKey || undefined,
+          worldBookId,
+          presetId,
         })
 
         navigate({

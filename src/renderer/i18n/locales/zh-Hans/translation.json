@@ -1019,4 +1019,9 @@
   "entryCount": "条目数",
   "{{count}} entry": "{{count}} 个条目",
   "{{count}} entries": "{{count}} 个条目"
+,
+  "Bind a preset...": "绑定预设...",
+  "No presets found": "未找到预设",
+  "No presets available. Import one in Settings.": "没有可用的预设。请在设置中导入。",
+  "Preset": "预设"
 }

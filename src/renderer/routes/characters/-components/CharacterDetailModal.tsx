@@ -1,8 +1,8 @@
 import { Button, Flex, LoadingOverlay, Modal, Paper, SegmentedControl, Stack, Text, Tooltip, Select } from '@mantine/core'
-import { IconBook, IconMessageCircle2Filled, IconTrash } from '@tabler/icons-react'
+import { IconBook, IconMessageCircle2Filled, IconPrescription, IconTrash } from '@tabler/icons-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getCharacterStore, cleanGalContent, greetingTitle } from '@/character'
+import { getCharacterStore, cleanGalContent, greetingTitle, getPresetStore } from '@/character'
 import { getWorldBookStore } from '@/character/world-book'
 import type { CharacterCard } from '@/character'
 import { ScalableIcon } from '@/components/common/ScalableIcon'
@@ -12,7 +12,7 @@ export interface CharacterDetailModalProps {
   characterId: string | null
   opened: boolean
   onClose: () => void
-  onStartChat: (characterId: string, characterName: string, avatarBlobKey: string | null, selectedGreeting: string) => void
+  onStartChat: (characterId: string, characterName: string, avatarBlobKey: string | null, selectedGreeting: string, worldBookId?: string, presetId?: string) => void
   onDelete: (characterId: string) => void
 }
 
@@ -30,6 +30,8 @@ export function CharacterDetailModal({
   const [selectedGreeting, setSelectedGreeting] = useState<string>('')
   const [worldBooks, setWorldBooks] = useState<Array<{ id: string; name: string }>>([])
   const [boundWorldBookId, setBoundWorldBookId] = useState<string | null>(null)
+  const [presets, setPresets] = useState<Array<{ id: string; name: string }>>([])
+  const [boundPresetId, setBoundPresetId] = useState<string | null>(null)
   const { t } = useTranslation()
 
   const loadCard = useCallback(async () => {
@@ -70,18 +72,34 @@ export function CharacterDetailModal({
     }
   }, [characterId])
 
+  const loadPresets = useCallback(async () => {
+    try {
+      const store = getPresetStore()
+      const list = await store.list()
+      setPresets(list)
+      if (characterId) {
+        const boundId = await store.getBoundPresetId(characterId)
+        setBoundPresetId(boundId)
+      }
+    } catch {
+      // Preset store may not have data
+    }
+  }, [characterId])
+
   useEffect(() => {
     if (opened && characterId) {
       loadCard()
       loadWorldBooks()
+      loadPresets()
     } else if (!opened) {
       setCard(null)
       setError(null)
       setConfirmDelete(false)
       setSelectedGreeting('')
       setBoundWorldBookId(null)
+      setBoundPresetId(null)
     }
-  }, [opened, characterId, loadCard, loadWorldBooks])
+  }, [opened, characterId, loadCard, loadWorldBooks, loadPresets])
 
   const handleWorldBookChange = useCallback(async (bookId: string | null) => {
     setBoundWorldBookId(bookId)
@@ -95,6 +113,22 @@ export function CharacterDetailModal({
         }
       } catch (err) {
         console.warn('[CharacterDetailModal] Failed to bind world book:', err)
+      }
+    }
+  }, [characterId])
+
+  const handlePresetChange = useCallback(async (presetId: string | null) => {
+    setBoundPresetId(presetId)
+    if (characterId) {
+      try {
+        const store = getPresetStore()
+        if (presetId) {
+          await store.bindToCharacter(characterId, presetId)
+        } else {
+          await store.unbindFromCharacter(characterId)
+        }
+      } catch (err) {
+        console.warn('[CharacterDetailModal] Failed to bind preset:', err)
       }
     }
   }, [characterId])
@@ -122,7 +156,7 @@ export function CharacterDetailModal({
 
   const handleStartChat = () => {
     if (!card) return
-    onStartChat(characterId!, card.name, avatarBlobKey, selectedGreeting)
+    onStartChat(characterId!, card.name, avatarBlobKey, selectedGreeting, boundWorldBookId ?? undefined, boundPresetId ?? undefined)
   }
 
   const handleDelete = () => {
@@ -327,6 +361,23 @@ export function CharacterDetailModal({
                 searchable
                 leftSection={<IconBook size={16} />}
                 nothingFoundMessage={t('No world books found')}
+              />
+            </Stack>
+
+            {/* Preset Binding */}
+            <Stack gap={4}>
+              <Text fw={600} size="sm" c="chatbox-secondary">
+                {t('Preset')}
+              </Text>
+              <Select
+                placeholder={presets.length === 0 ? t('No presets available. Import one in Settings.') : t('Bind a preset...')}
+                data={presets.map((p) => ({ value: p.id, label: p.name }))}
+                value={boundPresetId}
+                onChange={(val) => handlePresetChange(val)}
+                clearable
+                searchable
+                leftSection={<IconPrescription size={16} />}
+                nothingFoundMessage={t('No presets found')}
               />
             </Stack>
 

@@ -1055,4 +1055,9 @@
   "entryCount": "entryCount",
   "{{count}} entry": "{{count}} entry",
   "{{count}} entries": "{{count}} entries"
+,
+  "Bind a preset...": "Bind a preset...",
+  "No presets found": "No presets found",
+  "No presets available. Import one in Settings.": "No presets available. Import one in Settings.",
+  "Preset": "Preset"
 }
