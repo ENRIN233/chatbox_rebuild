@@ -105,6 +105,7 @@ import KnowledgeBaseMenu from '../knowledge-base/KnowledgeBaseMenu'
 import ModelSelector from '../ModelSelector'
 import MCPMenu from '../mcp/MCPMenu'
 import { FileMiniCard, ImageMiniCard, LinkMiniCard } from './Attachments'
+import { ScriptPanel } from '@/components/script/ScriptPanel'
 import { ImageUploadInput } from './ImageUploadInput'
 import {
   cleanupFile,
@@ -1540,6 +1541,10 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                 })}
               </Flex>
             )}
+
+            {/* Script Panel */}
+            <div id="script-container" style={{ display: 'none' }} />
+            <ScriptPanel />
 
             {/* Toolbar Row */}
             <Flex align="center" gap={0} className="shrink-0 w-full" justify="space-between">

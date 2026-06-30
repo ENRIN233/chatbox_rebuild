@@ -17,6 +17,7 @@ export interface WorldBookStore {
   bindToCharacter(characterId: string, worldBookId: string): Promise<void>
   unbindFromCharacter(characterId: string): Promise<void>
   getForCharacter(characterId: string): Promise<WorldBookFile | null>
+  getBoundBookId(characterId: string): Promise<string | null>
 }
 
 export function createWorldBookStore(): WorldBookStore {
@@ -94,6 +95,11 @@ export function createWorldBookStore(): WorldBookStore {
       const bookId = data.characterBindings[characterId]
       if (!bookId) return null
       return data.books[bookId] || null
+    },
+
+    async getBoundBookId(characterId) {
+      const data = await getData()
+      return data.characterBindings[characterId] || null
     },
   }
 }

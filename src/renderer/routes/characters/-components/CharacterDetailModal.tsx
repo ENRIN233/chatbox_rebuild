@@ -1,7 +1,9 @@
-import { Button, Flex, LoadingOverlay, Modal, Stack, Text } from '@mantine/core'
-import { IconMessageCircle2Filled, IconTrash } from '@tabler/icons-react'
-import { useCallback, useEffect, useState } from 'react'
-import { getCharacterStore } from '@/character'
+import { Button, Flex, LoadingOverlay, Modal, Paper, SegmentedControl, Stack, Text, Tooltip, Select } from '@mantine/core'
+import { IconBook, IconMessageCircle2Filled, IconTrash } from '@tabler/icons-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { getCharacterStore, cleanGalContent, greetingTitle } from '@/character'
+import { getWorldBookStore } from '@/character/world-book'
 import type { CharacterCard } from '@/character'
 import { ScalableIcon } from '@/components/common/ScalableIcon'
 import { ImageInStorage } from '@/components/Image'
@@ -10,7 +12,7 @@ export interface CharacterDetailModalProps {
   characterId: string | null
   opened: boolean
   onClose: () => void
-  onStartChat: (characterId: string, characterName: string, avatarBlobKey: string | null) => void
+  onStartChat: (characterId: string, characterName: string, avatarBlobKey: string | null, selectedGreeting: string) => void
   onDelete: (characterId: string) => void
 }
 
@@ -25,6 +27,10 @@ export function CharacterDetailModal({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [selectedGreeting, setSelectedGreeting] = useState<string>('')
+  const [worldBooks, setWorldBooks] = useState<Array<{ id: string; name: string }>>([])
+  const [boundWorldBookId, setBoundWorldBookId] = useState<string | null>(null)
+  const { t } = useTranslation()
 
   const loadCard = useCallback(async () => {
     if (!characterId) {
@@ -41,6 +47,8 @@ export function CharacterDetailModal({
         setError('Character not found. It may have been deleted.')
       }
       setCard(result)
+        // Initialize greeting: prefer first_mes, fallback to first alternate, then empty
+        setSelectedGreeting(result?.first_mes || result?.alternate_greetings?.[0] || '')
     } catch (err) {
       setError('Failed to load character data.')
     } finally {
@@ -48,21 +56,73 @@ export function CharacterDetailModal({
     }
   }, [characterId])
 
+  const loadWorldBooks = useCallback(async () => {
+    try {
+      const store = getWorldBookStore()
+      const list = await store.list()
+      setWorldBooks(list)
+      if (characterId) {
+        const boundId = await store.getBoundBookId(characterId)
+        setBoundWorldBookId(boundId)
+      }
+    } catch {
+      // World book store may not have data
+    }
+  }, [characterId])
+
   useEffect(() => {
     if (opened && characterId) {
       loadCard()
+      loadWorldBooks()
     } else if (!opened) {
       setCard(null)
       setError(null)
       setConfirmDelete(false)
+      setSelectedGreeting('')
+      setBoundWorldBookId(null)
     }
-  }, [opened, characterId, loadCard])
+  }, [opened, characterId, loadCard, loadWorldBooks])
+
+  const handleWorldBookChange = useCallback(async (bookId: string | null) => {
+    setBoundWorldBookId(bookId)
+    if (characterId) {
+      try {
+        const store = getWorldBookStore()
+        if (bookId) {
+          await store.bindToCharacter(characterId, bookId)
+        } else {
+          await store.unbindFromCharacter(characterId)
+        }
+      } catch (err) {
+        console.warn('[CharacterDetailModal] Failed to bind world book:', err)
+      }
+    }
+  }, [characterId])
 
   const avatarBlobKey = characterId ? `char_avatar:${characterId}` : null
 
+  // Build the combined greeting list for the picker.
+  // When alternate_greetings exist, prefer them (first_mes is often an HTML card wrapper in GAL-style cards).
+  // Otherwise fall back to first_mes as the sole greeting.
+  const allGreetings = useMemo(() => {
+    if (!card) return []
+    if (card.alternate_greetings?.length) return [...card.alternate_greetings]
+    if (card.first_mes) return [card.first_mes]
+    return []
+  }, [card])
+
+  const selectedGreetingIndex =
+    allGreetings.length > 0 ? allGreetings.indexOf(selectedGreeting) : -1
+
+  const hasMultipleGreetings = allGreetings.length > 1
+  const useSegmentedControl =
+    hasMultipleGreetings &&
+    allGreetings.length <= 5 &&
+    allGreetings.every((g) => g.length <= 100)
+
   const handleStartChat = () => {
     if (!card) return
-    onStartChat(characterId!, card.name, avatarBlobKey)
+    onStartChat(characterId!, card.name, avatarBlobKey, selectedGreeting)
   }
 
   const handleDelete = () => {
@@ -189,12 +249,94 @@ export function CharacterDetailModal({
               </Flex>
             )}
 
+            {/* Greeting Picker */}
+            {hasMultipleGreetings && (
+              <Stack gap={4}>
+                <Text fw={600} size="sm" c="chatbox-secondary">
+                  {t('Greeting')}
+                </Text>
+                {useSegmentedControl ? (
+                  <SegmentedControl
+                    value={String(selectedGreetingIndex)}
+                    onChange={(val) => {
+                      const idx = parseInt(val, 10)
+                      if (idx >= 0 && idx < allGreetings.length) {
+                        setSelectedGreeting(allGreetings[idx])
+                      }
+                    }}
+                    data={allGreetings.map((g, i) => ({
+                      value: String(i),
+                      label: greetingTitle(g, i),
+                    }))}
+                    fullWidth
+                  />
+                ) : (
+                  <Stack gap="xs">
+                    {allGreetings.map((greeting, i) => {
+                      const isSelected = i === selectedGreetingIndex
+                      return (
+                        <Tooltip
+                          key={i}
+                          label={greeting.length > 120 ? cleanGalContent(greeting) : undefined}
+                          multiline
+                          maw={400}
+                          disabled={greeting.length <= 120}
+                        >
+                          <Paper
+                            p="xs"
+                            withBorder
+                            style={{
+                              cursor: 'pointer',
+                              borderColor: isSelected
+                                ? 'var(--mantine-color-brand-5)'
+                                : undefined,
+                              backgroundColor: isSelected
+                                ? 'var(--mantine-color-brand-0)'
+                                : undefined,
+                            }}
+                            onClick={() => setSelectedGreeting(greeting)}
+                          >
+                            <Flex gap="xs" align="flex-start">
+                              <Text span size="xs" fw={600} c={isSelected ? 'chatbox-brand' : 'chatbox-tertiary'}>
+                                {greetingTitle(greeting, i)}
+                              </Text>
+                              <Text span size="sm" lineClamp={2} className="whitespace-pre-wrap">
+                                {cleanGalContent(greeting)}
+                              </Text>
+                            </Flex>
+                          </Paper>
+                        </Tooltip>
+                      )
+                    })}
+                  </Stack>
+                )}
+              </Stack>
+            )}
+
+            {/* World Book Binding */}
+            <Stack gap={4}>
+              <Text fw={600} size="sm" c="chatbox-secondary">
+                World Book
+              </Text>
+              <Select
+                placeholder={worldBooks.length === 0 ? 'No world books available. Import one in Settings.' : 'Bind a world book...'}
+                data={worldBooks.map((wb) => ({ value: wb.id, label: wb.name }))}
+                value={boundWorldBookId}
+                onChange={(val) => handleWorldBookChange(val)}
+                clearable
+                searchable
+                leftSection={<IconBook size={16} />}
+                nothingFoundMessage="No world books found"
+              />
+            </Stack>
+
             {/* Actions */}
             <Flex justify="space-between" mt="sm">
               <Button
                 leftSection={<ScalableIcon icon={IconMessageCircle2Filled} size={18} />}
                 onClick={handleStartChat}
                 color="chatbox-brand"
+                disabled={!selectedGreeting}
               >
                 Start Chat
               </Button>

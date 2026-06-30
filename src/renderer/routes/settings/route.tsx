@@ -14,6 +14,8 @@ import {
   IconSparkles,
   IconWand,
   IconWorldWww,
+  IconLibrary,
+  IconPrescription,
 } from '@tabler/icons-react'
 import { createFileRoute, Link, Outlet, useCanGoBack, useRouter, useRouterState } from '@tanstack/react-router'
 import clsx from 'clsx'
@@ -84,6 +86,16 @@ const ITEMS = [
     key: 'chat',
     label: 'Chat Settings',
     icon: <IconMessages className="w-full h-full" />,
+  },
+  {
+    key: 'world-book',
+    label: 'World Book',
+    icon: <IconLibrary className="w-full h-full" />,
+  },
+  {
+    key: 'presets',
+    label: 'Presets',
+    icon: <IconPrescription className="w-full h-full" />,
   },
   ...(platform.type === 'mobile'
     ? []
