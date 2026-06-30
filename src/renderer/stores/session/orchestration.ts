@@ -1,6 +1,9 @@
 import { buildContext } from '@shared/context'
 import { buildCharacterContext, estimateCharacterOverhead, CHARACTER_OVERHEAD_SAFETY_MARGIN, getCharacterStore } from '@/character'
 import type { CharacterCard } from '@/character'
+import { getWorldBookStore, matchWorldEntries, injectWorldInfo, DEFAULT_WORLD_BOOK_SETTINGS } from '@/character/world-book'
+import { getPresetStore, assemblePresetMessages } from '@/character/presets'
+import { getScriptStore, executeScriptTrees } from '@/character'
 import { ChatboxAIAPIError, OCRError } from '@shared/models/errors'
 import type { ChatStreamOptions, ModelStreamPart } from '@shared/models/types'
 import { type Message, type MessageContentParts, ModelProviderEnum } from '@shared/types'
@@ -198,6 +201,67 @@ export async function orchestrateGeneration(
           contentParts: [{ type: 'text', text: injectionText }],
           timestamp: Date.now(),
         } as Message)
+      }
+    }
+
+    // ── Stage 1: World Info Injection (Phase 3B) ──
+    if (session.worldBookId && characterData) {
+      try {
+        const worldBook = await getWorldBookStore().get(session.worldBookId)
+        if (worldBook) {
+          const entries = Object.values(worldBook.entries || {})
+          const matchCtx = {
+            messages: messagesForPrompt.map((m) => getMessageText(m)).join('\n'),
+            charName: characterData.name,
+            extraSources: [characterData.description, characterData.personality, characterData.scenario].filter(Boolean),
+            generationType: 'normal',
+          } as Parameters<typeof matchWorldEntries>[1]
+          const activated = matchWorldEntries(entries, matchCtx, worldBook as any)
+          promptMsgs = injectWorldInfo(promptMsgs, activated, characterData.name, 'User')
+        }
+      } catch (err) {
+        console.warn('[WorldBook] Failed to inject:', err)
+      }
+    }
+
+    // ── Stage 2: Preset Formatting (Phase 3C) ──
+    if (session.presetId && characterData) {
+      try {
+        const preset = await getPresetStore().get(session.presetId)
+        if (preset) {
+          promptMsgs = assemblePresetMessages(preset, {
+            char: characterData,
+            userName: session.characterName || 'User',
+            messages: promptMsgs,
+          })
+        }
+      } catch (err) {
+        console.warn('[Preset] Failed to apply preset:', err)
+      }
+    }
+
+    // ── Stage 3: Script Execution (Phase 3A) ──
+    if (session.characterId) {
+      try {
+        const globalTrees = await getScriptStore().list('global')
+        const cardTrees = (characterData?.extensions as any)?.script_trees || []
+        const allTrees = [...globalTrees, ...cardTrees]
+        if (allTrees.length > 0) {
+          const scriptContainer = document.getElementById('script-container')
+          if (scriptContainer) {
+            executeScriptTrees(allTrees, {
+              session: {
+                id: session.id,
+                characterId: session.characterId,
+                characterName: session.characterName,
+                messages: promptMsgs as any,
+              },
+              container: scriptContainer,
+            })
+          }
+        }
+      } catch (err) {
+        console.warn('[ScriptEngine] Failed to execute scripts:', err)
       }
     }
 
