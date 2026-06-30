@@ -15,18 +15,34 @@ export const CharacterCardSchema = z.object({
   alternate_greetings: z.array(z.string()).default([]),
 
   // Metadata
-  tags: z.string().default(''),
+  // SillyTavern V2 spec uses string[]; preprocess normalises to comma-separated string
+  tags: z.preprocess(
+    (val) => (Array.isArray(val) ? val.join(',') : val),
+    z.string().default(''),
+  ),
   creator: z.string().default(''),
   character_version: z.string().default(''),
   extensions: z.record(z.string(), z.unknown()).default({}),
 })
+
+/**
+ * SillyTavern V2 expression map.
+ * Keys are expression names (e.g. "happy", "sad", "angry"),
+ * values are blob storage keys pointing to the expression PNG images.
+ */
+export interface ExpressionMap {
+  [expressionName: string]: string // storageKey for the image blob
+}
 
 export type CharacterCard = z.infer<typeof CharacterCardSchema>
 
 export const CharacterSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
-  tags: z.string().default(''),
+  tags: z.preprocess(
+    (val) => (Array.isArray(val) ? val.join(',') : val),
+    z.string().default(''),
+  ),
   updatedAt: z.number(),
   avatarBlobKey: z.string().nullable().default(null),
 })
