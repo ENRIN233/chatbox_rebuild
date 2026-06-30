@@ -28,7 +28,7 @@ export const PresetDataSchema = z.object({
   new_chat_marker: z.string().default(''),
   continue_nudge: z.string().default(''),
   group_nudge: z.string().default(''),
-}).strict()
+}).strip()
 
 export type PresetPrompt = z.infer<typeof PresetPromptSchema>
 export type PresetData = z.infer<typeof PresetDataSchema>

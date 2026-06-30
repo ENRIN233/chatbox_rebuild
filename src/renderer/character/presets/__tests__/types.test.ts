@@ -64,7 +64,11 @@ describe('PresetDataSchema', () => {
     expect(result.wrap_in_quotes).toBe(true)
   })
 
-  it('rejects unknown keys', () => {
-    expect(() => PresetDataSchema.parse({ unknown_key: true })).toThrow()
+  it('strips unknown keys instead of rejecting', () => {
+    const result = PresetDataSchema.parse({ unknown_key: true })
+    // Unknown keys should be silently stripped
+    expect(result).not.toHaveProperty('unknown_key')
+    // Known fields should still get defaults
+    expect(result.name).toBe('Untitled Preset')
   })
 })

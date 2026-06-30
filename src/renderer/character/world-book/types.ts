@@ -61,7 +61,7 @@ export const WorldEntrySchema = z.object({
     characterNote: false,
     creatorNotes: false,
   }),
-}).strict()
+}).strip()
 
 export const WorldBookSettingsSchema = z.object({
   scanDepth: z.number().default(10),
