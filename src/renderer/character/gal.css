@@ -1,0 +1,233 @@
+/* ===== GAL Status Bars ===== */
+
+.gal-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 8px 0;
+}
+
+.gal-status-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.gal-status-bar-label {
+  min-width: 50px;
+  text-align: right;
+  color: var(--mantine-color-dimmed, #868e96);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gal-status-bar-track {
+  flex: 1;
+  height: 6px;
+  background-color: var(--mantine-color-gray-2, #e9ecef);
+  border-radius: 3px;
+  overflow: hidden;
+  min-width: 40px;
+}
+
+.gal-status-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.gal-status-bar-fill--red {
+  background: linear-gradient(90deg, #f87171, #ef4444);
+}
+
+.gal-status-bar-fill--orange {
+  background: linear-gradient(90deg, #fb923c, #f97316);
+}
+
+.gal-status-bar-fill--green {
+  background: linear-gradient(90deg, #4ade80, #22c55e);
+}
+
+.gal-status-bar-fill--blue {
+  background: linear-gradient(90deg, #60a5fa, #3b82f6);
+}
+
+.gal-status-bar-value {
+  min-width: 36px;
+  font-size: 11px;
+  color: var(--mantine-color-dimmed, #868e96);
+  text-align: left;
+}
+
+/* ===== GAL Scene Badge ===== */
+
+.gal-scene {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  font-size: 12px;
+  border-radius: 12px;
+  background-color: var(--mantine-color-gray-1, #f1f3f5);
+  border: 1px solid var(--mantine-color-gray-3, #dee2e6);
+  color: var(--mantine-color-text, inherit);
+  margin: 2px 0;
+}
+
+/* ===== GAL CG Reference Chip ===== */
+
+.gal-cg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: 4px;
+  background-color: var(--mantine-color-blue-0, #e7f5ff);
+  border: 1px solid var(--mantine-color-blue-3, #74c0fc);
+  color: var(--mantine-color-blue-7, #1c7ed6);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  margin: 2px 0;
+  user-select: none;
+}
+
+.gal-cg:hover {
+  background-color: var(--mantine-color-blue-1, #d0ebff);
+}
+
+.gal-cg-expanded {
+  background-color: var(--mantine-color-blue-2, #a5d8ff);
+  border-color: var(--mantine-color-blue-5, #339af0);
+}
+
+/* ===== GAL Danmaku (Scrolling Live Chat) ===== */
+
+.gal-danmaku {
+  position: relative;
+  height: 2em;
+  overflow: hidden;
+  margin: 6px 0;
+  border-radius: 4px;
+  background-color: var(--mantine-color-gray-0, #f8f9fa);
+  border: 1px solid var(--mantine-color-gray-3, #dee2e6);
+  user-select: none;
+  cursor: pointer;
+}
+
+.gal-danmaku-scroll {
+  display: inline-block;
+  white-space: nowrap;
+  line-height: 2em;
+  font-size: 13px;
+  color: var(--mantine-color-dimmed, #868e96);
+  animation: gal-danmaku-scroll-left var(--danmaku-duration, 15s) linear infinite;
+}
+
+.gal-danmaku.paused .gal-danmaku-scroll {
+  animation-play-state: paused;
+}
+
+@keyframes gal-danmaku-scroll-left {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+/* ===== GAL Tag Switcher ===== */
+
+.gal-tag-switcher {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  padding: 4px 0 6px 0;
+  border-bottom: 1px solid var(--mantine-color-gray-2, #e9ecef);
+  margin-bottom: 4px;
+}
+
+.gal-tag-tab {
+  padding: 2px 12px;
+  font-size: 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--mantine-color-dimmed, #868e96);
+  border: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.gal-tag-tab:hover {
+  background-color: var(--mantine-color-gray-1, #f1f3f5);
+}
+
+.gal-tag-tab.active {
+  background-color: var(--mantine-color-blue-0, #e7f5ff);
+  color: var(--mantine-color-blue-7, #1c7ed6);
+}
+
+/* Section visibility control */
+.gal-section-hidden {
+  display: none;
+}
+
+/* ===== Dark Mode ===== */
+
+[data-mantine-color-scheme='dark'] .gal-scene {
+  background-color: var(--mantine-color-dark-6, #25262b);
+  border-color: var(--mantine-color-dark-4, #373a40);
+}
+
+[data-mantine-color-scheme='dark'] .gal-cg {
+  background-color: var(--mantine-color-blue-9, #1864ab);
+  border-color: var(--mantine-color-blue-7, #1c7ed6);
+  color: var(--mantine-color-blue-2, #a5d8ff);
+}
+
+[data-mantine-color-scheme='dark'] .gal-cg:hover {
+  background-color: var(--mantine-color-blue-8, #1971c2);
+}
+
+[data-mantine-color-scheme='dark'] .gal-cg-expanded {
+  background-color: var(--mantine-color-blue-7, #1c7ed6);
+}
+
+[data-mantine-color-scheme='dark'] .gal-danmaku {
+  background-color: var(--mantine-color-dark-7, #1a1b1e);
+  border-color: var(--mantine-color-dark-4, #373a40);
+}
+
+[data-mantine-color-scheme='dark'] .gal-danmaku-scroll {
+  color: var(--mantine-color-dark-2, #909296);
+}
+
+[data-mantine-color-scheme='dark'] .gal-status-bar-track {
+  background-color: var(--mantine-color-dark-4, #373a40);
+}
+
+[data-mantine-color-scheme='dark'] .gal-tag-tab:hover {
+  background-color: var(--mantine-color-dark-6, #25262b);
+}
+
+[data-mantine-color-scheme='dark'] .gal-tag-tab.active {
+  background-color: var(--mantine-color-blue-9, #1864ab);
+  color: var(--mantine-color-blue-2, #a5d8ff);
+}
+
+[data-mantine-color-scheme='dark'] .gal-tag-switcher {
+  border-color: var(--mantine-color-dark-4, #373a40);
+}
+
+/* Expression avatar styling */
+.expression-avatar {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.expression-avatar:hover {
+  transform: scale(1.05);
+}
