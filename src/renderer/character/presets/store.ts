@@ -63,6 +63,12 @@ export function createPresetStore(): PresetStore {
     async delete(id) {
       const data = await getData()
       delete data.presets[id]
+      // Clean bindings
+      if (data.characterBindings) {
+        for (const [charId, presetId] of Object.entries(data.characterBindings)) {
+          if (presetId === id) delete data.characterBindings[charId]
+        }
+      }
       await saveData(data)
     },
 
