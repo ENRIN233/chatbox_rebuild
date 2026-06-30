@@ -81,6 +81,8 @@ export function PresetImportDialog({ opened, onClose, onImported }: PresetImport
       const store = getPresetStore()
       const { parsePresetFromText } = await import('@/character/presets')
       const parsed = parsePresetFromText(fileContent)
+      // Apply user-specified name (overrides name from the JSON file)
+      if (name) parsed.name = name
       const id = await store.create(parsed)
       resetState()
       onImported(id)
@@ -89,7 +91,7 @@ export function PresetImportDialog({ opened, onClose, onImported }: PresetImport
       setError(err instanceof Error ? err.message : 'Failed to import preset.')
       setState('error')
     }
-  }, [fileContent, resetState, onImported, onClose])
+  }, [fileContent, name, resetState, onImported, onClose])
 
   const handleCancel = useCallback(() => onClose(), [onClose])
   const handleTryAgain = useCallback(() => { setState('idle'); setError('') }, [])

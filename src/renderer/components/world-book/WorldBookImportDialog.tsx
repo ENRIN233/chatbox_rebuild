@@ -16,6 +16,7 @@ import { IconUpload, IconAlertCircle, IconFileText } from '@tabler/icons-react'
 import { useDropzone } from 'react-dropzone'
 import { useTranslation } from 'react-i18next'
 import { getWorldBookStore } from '@/character/world-book'
+import { parseWorldBookFromText } from '@/character/world-book'
 
 interface WorldBookImportDialogProps {
   opened: boolean
@@ -29,6 +30,7 @@ export function WorldBookImportDialog({ opened, onClose, onImported }: WorldBook
   const { t } = useTranslation()
   const [state, setState] = useState<DialogState>('idle')
   const [bookData, setBookData] = useState<{ name: string; entryCount: number } | null>(null)
+  const [rawParsed, setRawParsed] = useState<Record<string, unknown> | null>(null)
   const [name, setName] = useState('')
   const [error, setError] = useState('')
 
@@ -37,6 +39,7 @@ export function WorldBookImportDialog({ opened, onClose, onImported }: WorldBook
     setBookData(null)
     setName('')
     setError('')
+    setRawParsed(null)
   }, [])
 
   useEffect(() => {
@@ -52,12 +55,14 @@ export function WorldBookImportDialog({ opened, onClose, onImported }: WorldBook
     setError('')
 
     try {
-      const store = getWorldBookStore()
-      const { book } = await store.importFromJSON(file)
-      const entryCount = Object.keys(book.entries || {}).length
-      const bookName = (book as any).name || file.name.replace(/\.json$/i, '') || 'Untitled'
+      const text = await file.text()
+      // Parse only — don't store yet. We'll store when user confirms with a name.
+      const parsed = parseWorldBookFromText(text)
+      const entryCount = Object.keys(parsed.entries || {}).length
+      const bookName = (parsed as any).name || file.name.replace(/\.json$/i, '') || 'Untitled'
       setName(bookName)
       setBookData({ name: bookName, entryCount })
+      setRawParsed(parsed as unknown as Record<string, unknown>)
       setState('preview')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to parse world book file.')
@@ -66,26 +71,21 @@ export function WorldBookImportDialog({ opened, onClose, onImported }: WorldBook
   }, [])
 
   const handleConfirm = useCallback(async () => {
-    if (!bookData) return
+    if (!rawParsed) return
     setState('importing')
     try {
       const store = getWorldBookStore()
-      // Re-import with the user-specified name
-      const { id } = await store.importFromJSON(new File(['{}'], `${name}.json`, { type: 'application/json' }))
-      // Actually, importFromJSON already created it. Let's update the name.
-      // But the file was already consumed... Let me just re-read.
-      // Actually the initial import already stored it, so we just need the list.
-      const list = await store.list()
-      const imported = list.find(b => b.name === name || b.name === bookData.name)
-      const finalId = imported?.id || id
+      // Set the user-specified name on the book data before storing
+      const bookPayload = { ...rawParsed, name: name || undefined }
+      const id = await store.create(bookPayload as any)
       resetState()
-      onImported(finalId)
+      onImported(id)
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to import world book.')
       setState('error')
     }
-  }, [bookData, name, resetState, onImported, onClose])
+  }, [rawParsed, name, resetState, onImported, onClose])
 
   const handleCancel = useCallback(() => onClose(), [onClose])
   const handleTryAgain = useCallback(() => { setState('idle'); setError('') }, [])

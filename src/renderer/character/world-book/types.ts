@@ -78,16 +78,18 @@ export const WorldBookSettingsSchema = z.object({
   vectorStorageEnabled: z.boolean().default(false),
   vectorMaxEntries: z.number().default(5),
   vectorQueryMessages: z.number().default(3),
-}).strict()
+}).strip()
 
 /**
  * SillyTavern world book file format:
  * { entries: { "id1": {...}, "id2": {...} }, scanDepth, budget, ... }
  * The entries field uses a Record (object) keyed by UUID, not an array.
  * Settings fields are optionally embedded alongside entries.
+ * name is a display label for the world book (may be absent in raw exports).
  */
 export const WorldBookFileSchema = z.object({
   entries: z.record(z.string(), WorldEntrySchema).default({}),
+  name: z.string().optional(),
 }).and(WorldBookSettingsSchema.partial())
 
 export const ActivatedEntrySchema = z.object({
