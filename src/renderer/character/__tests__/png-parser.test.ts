@@ -6,6 +6,7 @@ import {
   decodeCharaText,
   validatePNGSignature,
   extractTextFromChunk,
+  extractExpressionsFromCard,
 } from '../png-parser'
 import type { CharacterCard } from '../types'
 import type { PNGChunk } from '../png-parser'
@@ -96,6 +97,24 @@ describe('decodeCharaText', () => {
     expect(result.first_mes).toBe('')
   })
 
+  it('handles Chinese characters (UTF-8 multi-byte) correctly', () => {
+    const chineseData = {
+      name: '绫地宁宁',
+      description: '一个可爱的机器人女孩，喜欢说中文',
+      personality: '温柔、善良',
+      scenario: '海边小镇',
+    }
+    // Simulate a V2 card properly: JSON → UTF-8 bytes → btoa
+    const jsonStr = JSON.stringify(chineseData)
+    const utf8 = new TextEncoder().encode(jsonStr)
+    const b64 = btoa(String.fromCharCode(...utf8))
+    const result = decodeCharaText(b64)
+    expect(result.name).toBe('绫地宁宁')
+    expect(result.description).toBe('一个可爱的机器人女孩，喜欢说中文')
+    expect(result.personality).toBe('温柔、善良')
+    expect(result.scenario).toBe('海边小镇')
+  })
+
   it('throws on malformed base64', () => {
     expect(() => decodeCharaText('not-valid-base64!!!')).toThrow()
   })
@@ -115,18 +134,133 @@ describe('parseCharacterPNG', () => {
       },
     }
     const textData = `chara\0${btoa(JSON.stringify(charaJson))}`
-    const pngBlob = new Blob([buildTestPNG(textData)], { type: 'image/png' })
+    const pngBlob = new Blob([buildTestPNG(textData) as unknown as BlobPart], { type: 'image/png' })
     const file = new File([pngBlob], 'atri.png', { type: 'image/png' })
     const result = await parseCharacterPNG(file)
     expect(result.card.name).toBe('Atri')
     expect(result.card.description).toBe('A cute robot girl')
     expect(result.avatarBlob).toBeInstanceOf(Blob)
     expect(result.avatarBlob!.type).toBe('image/png')
+    expect(result.expressions).toBeUndefined()
   })
 
   it('rejects non-PNG files', async () => {
     const file = new File(['not a png'], 'test.txt', { type: 'text/plain' })
     await expect(parseCharacterPNG(file)).rejects.toThrow(/not a valid PNG/i)
+  })
+
+  it('extracts expressions from a character card PNG', async () => {
+    const happyData = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk'.repeat(5)
+    const sadData = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk'.repeat(5)
+    const charaJson = {
+      spec: 'chara_card_v2',
+      chara: {
+        name: 'ExpressiveChar',
+        description: 'A character with expressions',
+        personality: 'Expressive',
+        scenario: 'Test',
+        first_mes: 'Hi!',
+        mes_example: 'Hello',
+        extensions: {
+          expressions: {
+            happy: happyData,
+            sad: sadData,
+          },
+        },
+      },
+    }
+    const textData = `chara\0${btoa(JSON.stringify(charaJson))}`
+    const pngBlob = new Blob(
+      [buildTestPNG(textData) as unknown as BlobPart],
+      { type: 'image/png' },
+    )
+    const file = new File([pngBlob], 'expr.png', { type: 'image/png' })
+    const result = await parseCharacterPNG(file)
+
+    expect(result.expressions).toBeDefined()
+    expect(Object.keys(result.expressions!)).toEqual(['happy', 'sad'])
+    expect(result.expressions!.happy).toBe(happyData)
+    expect(result.expressions!.sad).toBe(sadData)
+
+    // Verify expressions data is stripped from the stored card
+    expect(result.card.extensions?.expressions).toBeUndefined()
+  })
+})
+
+describe('extractExpressionsFromCard', () => {
+  it('extracts long string values from extensions.expressions', () => {
+    const card = {
+      name: 'Test',
+      description: '',
+      personality: '',
+      scenario: '',
+      first_mes: '',
+      mes_example: '',
+      system_prompt: '',
+      post_history_instructions: '',
+      alternate_greetings: [],
+      tags: '',
+      creator: '',
+      character_version: '',
+      extensions: {
+        expressions: {
+          happy: 'x'.repeat(200),
+          sad: 'y'.repeat(200),
+        },
+      },
+    }
+    const result = extractExpressionsFromCard(card as Parameters<typeof extractExpressionsFromCard>[0])
+    expect(result).toBeDefined()
+    expect(result!.happy).toBe('x'.repeat(200))
+    expect(result!.sad).toBe('y'.repeat(200))
+    // Card should no longer have expressions in extensions
+    expect(card.extensions.expressions).toBeUndefined()
+  })
+
+  it('ignores short strings (not base64 image data)', () => {
+    const card = {
+      name: 'Test',
+      description: '',
+      personality: '',
+      scenario: '',
+      first_mes: '',
+      mes_example: '',
+      system_prompt: '',
+      post_history_instructions: '',
+      alternate_greetings: [],
+      tags: '',
+      creator: '',
+      character_version: '',
+      extensions: {
+        expressions: {
+          happy: 'short',
+        },
+      },
+    }
+    const result = extractExpressionsFromCard(card as Parameters<typeof extractExpressionsFromCard>[0])
+    expect(result).toBeUndefined()
+    // Short values should NOT be stripped from the card
+    expect(card.extensions.expressions).toBeDefined()
+  })
+
+  it('returns undefined when no extensions.expressions', () => {
+    const card = {
+      name: 'Test',
+      description: '',
+      personality: '',
+      scenario: '',
+      first_mes: '',
+      mes_example: '',
+      system_prompt: '',
+      post_history_instructions: '',
+      alternate_greetings: [],
+      tags: '',
+      creator: '',
+      character_version: '',
+      extensions: {},
+    }
+    const result = extractExpressionsFromCard(card as Parameters<typeof extractExpressionsFromCard>[0])
+    expect(result).toBeUndefined()
   })
 })
 

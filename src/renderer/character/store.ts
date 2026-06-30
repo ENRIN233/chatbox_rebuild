@@ -13,7 +13,7 @@ interface CharacterStoreData {
 export interface CharacterStore {
   list(): Promise<CharacterSummary[]>
   get(id: string): Promise<CharacterCard | null>
-  create(card: CharacterCard, avatarBlob?: Blob): Promise<string>
+  create(card: CharacterCard, avatarBlob?: Blob, expressions?: Record<string, string>): Promise<string>
   update(id: string, card: Partial<CharacterCard>): Promise<void>
   delete(id: string): Promise<void>
   importFromPNG(file: File): Promise<{ card: CharacterCard; id: string }>
@@ -33,7 +33,7 @@ export function createCharacterStore(): CharacterStore {
   }
 
   async function saveData(data: CharacterStoreData): Promise<void> {
-    await storage.setItem(dataKey, data)
+    await storage.setItemNow(dataKey, data)
   }
 
   return {
@@ -47,7 +47,11 @@ export function createCharacterStore(): CharacterStore {
       return data.detail[id] || null
     },
 
-    async create(card: CharacterCard, avatarBlob?: Blob): Promise<string> {
+    async create(
+      card: CharacterCard,
+      avatarBlob?: Blob,
+      expressions?: Record<string, string>,
+    ): Promise<string> {
       const id = uuidv4()
       const data = await getData()
       data.detail[id] = card
@@ -61,6 +65,11 @@ export function createCharacterStore(): CharacterStore {
       await saveData(data)
       if (avatarBlob) {
         await this.setAvatarBlob(id, avatarBlob)
+      }
+      // Save expression images if present
+      if (expressions && Object.keys(expressions).length > 0) {
+        const { getExpressionStore } = await import('./expression-store')
+        await getExpressionStore().saveExpressions(id, expressions)
       }
       return id
     },
@@ -91,14 +100,14 @@ export function createCharacterStore(): CharacterStore {
     },
 
     async importFromPNG(file: File) {
-      const { card, avatarBlob } = await parseCharacterPNG(file)
-      const id = await this.create(card, avatarBlob)
+      const { card, avatarBlob, expressions } = await parseCharacterPNG(file)
+      const id = await this.create(card, avatarBlob, expressions)
       return { card, id }
     },
 
     async importFromJSON(file: File) {
-      const card = await parseCharacterJSON(file)
-      const id = await this.create(card)
+      const { card, expressions } = await parseCharacterJSON(file)
+      const id = await this.create(card, undefined, expressions)
       return { card, id }
     },
 
