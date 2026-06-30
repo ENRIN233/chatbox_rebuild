@@ -5,15 +5,17 @@ import { renderWithMantine } from '../../test-utils'
 import { WorldBookImportDialog } from '../WorldBookImportDialog'
 
 // Mock the world-book store
+const mockCreate = vi.fn().mockResolvedValue('new-book-id')
 vi.mock('@/character/world-book', () => ({
   getWorldBookStore: () => ({
-    importFromJSON: vi.fn().mockResolvedValue({
-      id: 'new-book-id',
-      book: { entries: { e1: { id: 'e1' }, e2: { id: 'e2' } } },
-    }),
+    create: mockCreate,
     list: vi.fn().mockResolvedValue([
       { id: 'new-book-id', name: 'Imported Book', entryCount: 2 },
     ]),
+  }),
+  parseWorldBookFromText: vi.fn().mockReturnValue({
+    entries: { e1: { id: 'e1' }, e2: { id: 'e2' } },
+    name: 'Imported Book',
   }),
 }))
 

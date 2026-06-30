@@ -105,6 +105,30 @@ describe('WorldBookFileSchema', () => {
     expect(file.entries.abc.id).toBe('abc')
     expect(file.budget).toBe(4096)
   })
+
+  it('strips unknown keys instead of rejecting', () => {
+    const file = WorldBookFileSchema.parse({
+      entries: { e1: { id: 'e1' } },
+      unknown_field: 'should be stripped',
+    })
+    expect(file).not.toHaveProperty('unknown_field')
+    expect(file.entries.e1.id).toBe('e1')
+  })
+})
+
+describe('WorldEntrySchema', () => {
+  it('strips unknown SillyTavern fields like selective and force', () => {
+    const entry = WorldEntrySchema.parse({
+      id: 'e1',
+      keys: ['test'],
+      content: 'Test',
+      selective: false,
+      force: true,
+    })
+    expect(entry).not.toHaveProperty('selective')
+    expect(entry).not.toHaveProperty('force')
+    expect(entry.keys).toEqual(['test'])
+  })
 })
 
 describe('ActivatedEntrySchema', () => {

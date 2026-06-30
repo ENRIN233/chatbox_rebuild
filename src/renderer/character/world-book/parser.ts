@@ -53,7 +53,7 @@ function normalizeEntry(entry: Record<string, unknown>): Record<string, unknown>
   const normalized = nullToUndefined(entry) as Record<string, unknown>
 
   // Ensure each entry has an id (generate UUID if missing)
-  if (!normalized.id) {
+  if (normalized.id == null) {
     normalized.id = uuidv4()
   }
 
@@ -144,7 +144,10 @@ function normalizeEntries(entries: unknown): Record<string, unknown> {
     const result: Record<string, unknown> = {}
     for (const [key, entry] of Object.entries(entries)) {
       if (entry && typeof entry === 'object') {
-        result[key] = normalizeEntry(entry as Record<string, unknown>)
+        const normalEntry = normalizeEntry(entry as Record<string, unknown>)
+        // Ensure the entry's internal id matches the record key (use key as fallback)
+        if (normalEntry.id == null) normalEntry.id = key
+        result[key] = normalEntry
       }
     }
     return result
