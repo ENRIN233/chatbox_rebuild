@@ -29,3 +29,7 @@ export * from './world-book'
 
 // Phase 3C: Presets
 export * from './presets'
+
+// Expression Store
+export { createExpressionStore, getExpressionStore } from './expression-store'
+export type { ExpressionStore } from './expression-store'
