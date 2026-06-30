@@ -25,6 +25,9 @@ export const PresetDataSchema = z.object({
   stopping_strings: z.array(z.string()).default([]),
   start_reply_with: z.string().default(''),
   wrap_in_quotes: z.boolean().default(false),
+  new_chat_marker: z.string().default(''),
+  continue_nudge: z.string().default(''),
+  group_nudge: z.string().default(''),
 }).strict()
 
 export type PresetPrompt = z.infer<typeof PresetPromptSchema>

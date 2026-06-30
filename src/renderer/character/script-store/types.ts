@@ -41,6 +41,7 @@ export const ScriptTreeSchema = z.union([
 export type Script = z.infer<typeof ScriptSchema>
 export type ScriptFolder = z.infer<typeof ScriptFolderSchema>
 export type ScriptTree = z.infer<typeof ScriptTreeSchema>
+export type ScriptButton = z.infer<typeof ScriptButtonSchema>
 
 export function isScript(item: ScriptTree): item is Script {
   return item.type === 'script'

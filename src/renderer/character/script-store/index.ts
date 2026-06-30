@@ -10,4 +10,4 @@ export {
   isScriptFolder,
   flattenScriptTree,
 } from './types'
-export type { Script, ScriptFolder, ScriptTree, ScriptStoreData } from './types'
+export type { Script, ScriptFolder, ScriptTree, ScriptStoreData, ScriptButton } from './types'
