@@ -147,3 +147,127 @@ describe('parseWorldBookJSON', () => {
     expect(result.entries['entry-1'].content).toBe('Pikachu is an Electric-type Pokemon.')
   })
 })
+
+describe('parseWorldBookFromText — SillyTavern format variants', () => {
+  // Test: entries array WITHOUT id field → generates UUIDs
+  it('generates UUIDs for array entries without id', () => {
+    const json = JSON.stringify({
+      entries: [
+        { keys: ['sword'], content: 'A sharp blade.' },
+        { keys: ['shield'], content: 'A sturdy shield.' },
+      ],
+    })
+    const result = parseWorldBookFromText(json)
+    const ids = Object.keys(result.entries)
+    expect(ids).toHaveLength(2)
+    expect(ids[0]).toMatch(/^[a-f0-9-]{36}$/) // UUID format
+    expect(Object.values(result.entries)[0].keys).toEqual(['sword'])
+    expect(Object.values(result.entries)[1].keys).toEqual(['shield'])
+  })
+
+  // Test: numeric position 0-7 → string enum
+  it('converts numeric position to string enum', () => {
+    const json = JSON.stringify({
+      entries: [
+        { id: 'e1', keys: ['sword'], content: 'Sword', position: 0 },
+        { id: 'e2', keys: ['shield'], content: 'Shield', position: 4 },
+        { id: 'e3', keys: ['potion'], content: 'Potion', position: 7 },
+      ],
+    })
+    const result = parseWorldBookFromText(json)
+    expect(result.entries['e1'].position).toBe('before_char_defs')
+    expect(result.entries['e2'].position).toBe('top_an')
+    expect(result.entries['e3'].position).toBe('outlet')
+  })
+
+  // Test: numeric role 0-2 → string enum
+  it('converts numeric role to string enum', () => {
+    const json = JSON.stringify({
+      entries: [
+        { id: 'e1', keys: ['system'], content: 'Sys', role: 0 },
+        { id: 'e2', keys: ['user'], content: 'Usr', role: 1 },
+        { id: 'e3', keys: ['assistant'], content: 'Asst', role: 2 },
+      ],
+    })
+    const result = parseWorldBookFromText(json)
+    expect(result.entries['e1'].role).toBe('system')
+    expect(result.entries['e2'].role).toBe('user')
+    expect(result.entries['e3'].role).toBe('assistant')
+  })
+
+  // Test: null values → stripped so Zod defaults apply
+  it('handles null values by applying Zod defaults', () => {
+    const json = JSON.stringify({
+      entries: [
+        {
+          id: 'e1',
+          keys: ['sword'],
+          content: 'Sword',
+          caseSensitive: null,
+          matchWholeWords: null,
+          sticky: null,
+          cooldown: null,
+          delay: null,
+          useGroupScoring: null,
+          probability: null,
+        },
+      ],
+    })
+    const result = parseWorldBookFromText(json)
+    expect(result.entries['e1'].caseSensitive).toBe(false)
+    expect(result.entries['e1'].matchWholeWords).toBe(true)
+    expect(result.entries['e1'].sticky).toBe(0)
+    expect(result.entries['e1'].cooldown).toBe(0)
+    expect(result.entries['e1'].delay).toBe(0)
+    expect(result.entries['e1'].useGroupScoring).toBe(false)
+    expect(result.entries['e1'].probability).toBe(100)
+  })
+
+  // Test: mixed array with numeric pos/role + null fields (real-world SillyTavern format)
+  it('parses real-world SillyTavern world book format', () => {
+    const json = JSON.stringify({
+      entries: [
+        {
+          keys: ['forest', 'woods'],
+          content: 'The ancient forest is home to many creatures.',
+          position: 0,
+          role: 0,
+          constant: false,
+          selective: false,
+          caseSensitive: null,
+          matchWholeWords: null,
+          probability: null,
+          sticky: null,
+          cooldown: null,
+          delay: null,
+          useGroupScoring: null,
+        },
+        {
+          keys: ['dragon'],
+          content: 'Dragons are powerful mythical beasts.',
+          position: 1,
+          role: 0,
+          constant: false,
+          selective: false,
+          caseSensitive: null,
+          matchWholeWords: null,
+          probability: 100,
+          sticky: null,
+          cooldown: null,
+          delay: null,
+          useGroupScoring: null,
+        },
+      ],
+      scanDepth: 10,
+      budget: 2048,
+    })
+    const result = parseWorldBookFromText(json)
+    const entries = Object.values(result.entries)
+    expect(entries).toHaveLength(2)
+    expect(entries[0].position).toBe('before_char_defs')
+    expect(entries[1].position).toBe('after_char_defs')
+    expect(entries[0].role).toBe('system')
+    expect(entries[1].caseSensitive).toBe(false)
+    expect(entries[1].probability).toBe(100)
+  })
+})
