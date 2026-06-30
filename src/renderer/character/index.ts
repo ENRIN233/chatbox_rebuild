@@ -33,3 +33,6 @@ export * from './presets'
 // Expression Store
 export { createExpressionStore, getExpressionStore } from './expression-store'
 export type { ExpressionStore } from './expression-store'
+
+// CSS Injection
+export { sanitizeCSS, injectCharacterCSS, removeCharacterCSS } from './css/css-injector'

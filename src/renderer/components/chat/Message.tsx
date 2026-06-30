@@ -31,6 +31,12 @@ import { trackJkClickEvent } from '@/analytics/jk'
 import { JK_EVENTS, JK_PAGE_NAMES } from '@/analytics/jk-events'
 import Markdown from '@/components/Markdown'
 import ChatUIPanel from '@/components/ChatUIPanel'
+import { cleanGalContent } from '@/character'
+import { GALRenderer, useCharacterCard } from '@/character/gal-renderer'
+import { ImageInStorage } from '@/components/Image'
+import { getExpressionStore } from '@/character'
+import { useCharacterExpression } from '@/hooks/useCharacterExpression'
+import { useCharacterCSS } from '@/hooks/useCharacterCSS'
 import { splitChatUI } from '@/utils/splitChatUI'
 import { useFetchBlob } from '@/hooks/useBlob'
 import { useIsSmallScreen } from '@/hooks/useScreenChange'
@@ -105,12 +111,43 @@ const _Message: FC<Props> = (props) => {
   const { session: currentSession } = useSession(sessionId)
   const chatUIState = currentSession?.chatUIState ?? {}
 
+  // GAL markup cleaning: strip <Gal>, <status>, <CG>, etc. for display
+  // Only applies to assistant messages in character-bound sessions
+  const shouldCleanGal = !!currentSession?.characterId && msg.role === 'assistant'
+  const { data: characterCard } = useCharacterCard(shouldCleanGal ? (currentSession?.characterId ?? null) : null)
+
+  // Character CSS injection
+  const characterCSS = characterCard
+    ? ((characterCard as any).extensions?.css as string | undefined)
+    : undefined
+  useCharacterCSS(currentSession?.characterId, characterCSS)
+
+  // Expression image loading
+  const expressionMapQuery = useQuery({
+    queryKey: ['character-expressions', currentSession?.characterId],
+    queryFn: async () => {
+      if (!currentSession?.characterId) return null
+      return getExpressionStore().getExpressions(currentSession?.characterId)
+    },
+    enabled: !!currentSession?.characterId,
+    staleTime: 10 * 60 * 1000,
+  })
+
+  const expressionMap = expressionMapQuery?.data ?? null
+  const availableExpressions = expressionMap ? Object.keys(expressionMap) : null
+  // Only apply expression to assistant messages
+  const isAssistant = msg.role === 'assistant'
+  const lastTextPart = msg.contentParts?.findLast((p: any) => p.type === 'text') as any
+  const messageText = lastTextPart?.text || ''
+  const expressionName = useCharacterExpression(isAssistant ? messageText : '', availableExpressions)
+
   const [previewArtifact, setPreviewArtifact] = useState(autoPreviewArtifacts)
   const [shouldThrowError, setShouldThrowError] = useState(false)
 
   const contentLength = useMemo(() => {
-    return getMessageText(msg).length
-  }, [msg])
+    const raw = getMessageText(msg)
+    return shouldCleanGal ? cleanGalContent(raw).length : raw.length
+  }, [msg, shouldCleanGal])
 
   const needCollapse =
     collapseThreshold &&
@@ -124,13 +161,13 @@ const _Message: FC<Props> = (props) => {
   const setQuote = useUIStore((state) => state.setQuote)
 
   const quoteMsg = useCallback(() => {
-    let input = getMessageText(msg)
+    let input = (shouldCleanGal ? cleanGalContent(getMessageText(msg)) : getMessageText(msg))
       .split('\n')
       .map((line) => `> ${line}`)
       .join('\n')
     input += '\n\n-------------------\n\n'
     setQuote(input)
-  }, [msg, setQuote])
+  }, [msg, shouldCleanGal, setQuote])
 
   const handleStop = useCallback(() => {
     modifyMessage(sessionId, { ...msg, generating: false }, true)
@@ -146,9 +183,10 @@ const _Message: FC<Props> = (props) => {
   }, [sessionId, msg.id])
 
   const onCopyMsg = useCallback(() => {
-    copyToClipboard(getMessageText(msg, true, false))
+    const text = shouldCleanGal ? cleanGalContent(getMessageText(msg, true, false)) : getMessageText(msg, true, false)
+    copyToClipboard(text)
     toastActions.add(t('copied to clipboard'), 2000)
-  }, [msg, t])
+  }, [msg, shouldCleanGal, t])
 
   // 复制特定 reasoning 内容
   const onCopyReasoningContent =
@@ -430,7 +468,26 @@ const _Message: FC<Props> = (props) => {
                   </div>
                 ) : item.type === 'text' ? (
                   <div key={`text-${msg.id}-${index}`}>
-                    {enableMarkdownRendering && !isCollapsed ? (
+                    {isAssistant && expressionName && expressionMap?.[expressionName] && (
+                      <div
+                        className="expression-avatar"
+                        style={{
+                          width: 120,
+                          height: 120,
+                          borderRadius: '8px',
+                          flexShrink: 0,
+                          marginRight: '12px',
+                          marginBottom: '8px',
+                          float: 'left',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <ImageInStorage storageKey={expressionMap[expressionName]} />
+                      </div>
+                    )}
+                    {shouldCleanGal && !msg.generating && characterCard ? (
+                      <GALRenderer content={item.text || ''} card={characterCard} />
+                    ) : enableMarkdownRendering && !isCollapsed ? (
                       !msg.generating ? (
                         splitChatUI(item.text || '').map((seg, segIndex) =>
                           seg.type === 'chat-ui' ? (
@@ -470,7 +527,9 @@ const _Message: FC<Props> = (props) => {
                       )
                     ) : (
                       <div className="break-words [overflow-wrap:anywhere] whitespace-pre-line">
-                        {needCollapse && isCollapsed ? `${item.text.slice(0, collapseThreshold)}...` : item.text}
+                        {needCollapse && isCollapsed
+                          ? `${(item.text || '').slice(0, collapseThreshold)}...`
+                          : item.text}
                         {needCollapse && isCollapsed && CollapseButton}
                       </div>
                     )}
