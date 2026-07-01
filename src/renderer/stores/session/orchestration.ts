@@ -200,6 +200,66 @@ export async function orchestrateGeneration(
       }
     }
 
+    // ── Stage 1: World Info Injection (Phase 3B) ──
+    if ((session as any).worldBookId && characterData) {
+      try {
+        const { getWorldBookStore, matchWorldEntries, injectWorldInfo, DEFAULT_WORLD_BOOK_SETTINGS } = await import(
+          '@/character/world-book'
+        )
+        const worldBook = await getWorldBookStore().get((session as any).worldBookId)
+        if (worldBook) {
+          const entries = Object.values(worldBook.entries || {})
+          const activated = matchWorldEntries(entries, {
+            messages: messagesForPrompt.map((m) => getMessageText(m)).join('\n'),
+            charName: characterData.name,
+            extraSources: [characterData.description, characterData.personality, characterData.scenario].filter(Boolean),
+            generationType: 'normal',
+          })
+          promptMsgs = injectWorldInfo(promptMsgs, activated, characterData.name, 'User')
+        }
+      } catch (err) {
+        console.warn('[WorldBook] Failed to inject:', err)
+      }
+    }
+
+    // ── Stage 2: Preset Formatting (Phase 3C) ──
+    if ((session as any).presetId && characterData) {
+      try {
+        const { getPresetStore, assemblePresetMessages } = await import('@/character/presets')
+        const preset = await getPresetStore().get((session as any).presetId)
+        if (preset) {
+          promptMsgs = assemblePresetMessages(preset, {
+            char: characterData,
+            userName: 'User',
+            messages: promptMsgs,
+          })
+        }
+      } catch (err) {
+        console.warn('[Preset] Failed to apply preset:', err)
+      }
+    }
+
+    // ── Stage 3: Script Execution (Phase 3A) ──
+    if (session.characterId) {
+      try {
+        const { getScriptStore, executeScriptTrees } = await import('@/character')
+        const globalTrees = await getScriptStore().list('global')
+        const cardTrees = ((characterData?.extensions as any)?.script_trees as any[]) || []
+        const allTrees = [...globalTrees, ...cardTrees]
+        if (allTrees.length > 0) {
+          const scriptContainer = document.getElementById('script-container')
+          if (scriptContainer) {
+            executeScriptTrees(allTrees, {
+              session: { id: session.id, characterId: session.characterId, messages: promptMsgs as any },
+              container: scriptContainer,
+            } as any)
+          }
+        }
+      } catch (err) {
+        console.warn('[ScriptEngine] Failed to execute scripts:', err)
+      }
+    }
+
     const infoParts: MessageContentParts = []
 
     if (
@@ -238,7 +298,7 @@ export async function orchestrateGeneration(
       messages: promptMsgs,
     })
 
-    // ── Stage 4: SillyTavern Macro Resolution (Phase 3D) ──
+    // ── Stage 6: ST Macro Resolution (Phase 3D) ──
     if (session.characterId) {
       try {
         const { resolveSTMacrosInMessages, getSTVariableStore } = await import(
@@ -261,6 +321,19 @@ export async function orchestrateGeneration(
         })
       } catch (err) {
         console.warn('[STMacros] Failed to resolve:', err)
+      }
+    }
+
+    // ── Stage 7: Cache Breakpoints (Phase 1) ──
+    if (session.characterId && characterData) {
+      try {
+        const { addCacheBreakpoints } = await import('@shared/models/cache-breakpoints')
+        promptMsgs = addCacheBreakpoints(promptMsgs as any, {
+          cachingDepth: 4,
+          provider: settings.provider || '',
+        }) as unknown as Message[]
+      } catch (err) {
+        console.warn('[Cache] Failed to add breakpoints:', err)
       }
     }
 
