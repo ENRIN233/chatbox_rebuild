@@ -288,18 +288,17 @@ export async function orchestrateGeneration(
     // Extract cache metrics from the response usage
     if (processorState.usage) {
       const { useCacheMetricsStore } = await import('@/stores/cacheMetricsStore')
-      const prov = (settings.provider || '').toLowerCase()
       const usage = processorState.usage as Record<string, unknown>
       const cacheReadTokens =
+        (usage.cachedInputTokens as number) ??
         (usage.cacheReadInputTokens as number) ??
-        (usage.cache_read_input_tokens as number) ??
         (usage as any).prompt_tokens_details?.cached_tokens ??
         0
       const cacheCreationTokens =
         (usage.cacheCreationInputTokens as number) ??
         (usage.cache_creation_input_tokens as number) ??
         0
-      const totalTokens = (usage.totalTokens as number) ?? (usage.promptTokens as number) ?? 0
+      const totalTokens = (usage.totalTokens as number) ?? 0
       useCacheMetricsStore.getState().setMetrics({
         cacheReadTokens,
         cacheCreationTokens,
@@ -322,8 +321,9 @@ export async function orchestrateGeneration(
       return
     }
 
-    // Detect network errors (e.g., TypeError: Failed to fetch)
-    if (err instanceof TypeError && err.message === 'Failed to fetch') {
+    // Detect network errors (TypeError messages vary by browser/environment:
+    // Electron/Chrome: "Failed to fetch", Firefox: "NetworkError", Safari: "Load failed", Node: "fetch failed")
+    if (err instanceof TypeError && err.message.toLowerCase().includes('fetch')) {
       err = new Error(
         'You appear to be offline. The message will be sent when connection is restored.'
       )

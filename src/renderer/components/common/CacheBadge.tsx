@@ -1,5 +1,6 @@
 import { Badge, Text, Tooltip } from '@mantine/core'
 import { IconCpu } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
 import type { CacheMetrics } from '@/stores/cacheMetricsStore'
 
 interface CacheBadgeProps {
@@ -8,6 +9,7 @@ interface CacheBadgeProps {
 }
 
 export function CacheBadge({ metrics, size = 'xs' }: CacheBadgeProps) {
+  const { t } = useTranslation()
   if (!metrics || metrics.totalTokens === 0) return null
 
   const hitRatio = metrics.cacheHitRatio
@@ -17,10 +19,10 @@ export function CacheBadge({ metrics, size = 'xs' }: CacheBadgeProps) {
     <Tooltip
       label={
         <div style={{ fontFamily: 'monospace', fontSize: '11px' }}>
-          <div>Total: {metrics.totalTokens} tok</div>
-          <div>⚡ Cached: {metrics.cacheReadTokens} tok</div>
-          <div>📝 Created: {metrics.cacheCreationTokens} tok</div>
-          <div>🔥 Miss: {metrics.totalTokens - metrics.cacheReadTokens} tok</div>
+          <div>{t('Total')}: {metrics.totalTokens} tok</div>
+          <div>⚡ {t('Cached')}: {metrics.cacheReadTokens} tok</div>
+          <div>📝 {t('Created')}: {metrics.cacheCreationTokens} tok</div>
+          <div>🔥 {t('Miss')}: {metrics.totalTokens - metrics.cacheReadTokens} tok</div>
         </div>
       }
     >
@@ -29,10 +31,9 @@ export function CacheBadge({ metrics, size = 'xs' }: CacheBadgeProps) {
         variant="light"
         color={color}
         leftSection={<IconCpu size={10} />}
-        style={{ cursor: 'pointer' }}
         data-testid="cache-badge"
       >
-        {(hitRatio * 100).toFixed(0)}% cached
+        {(hitRatio * 100).toFixed(0)}% {t('cached')}
       </Badge>
     </Tooltip>
   )

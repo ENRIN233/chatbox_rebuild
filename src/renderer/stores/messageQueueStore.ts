@@ -67,6 +67,6 @@ export const useMessageQueueStore = create<MessageQueueState>()(
           queue: s.queue.filter((q) => q.sessionId !== sessionId),
         })),
     }),
-    { name: 'message-queue' }
+    { name: 'message-queue', partialize: (s) => ({ queue: s.queue }) }
   )
 )
