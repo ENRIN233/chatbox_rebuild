@@ -31,10 +31,9 @@ import { trackJkClickEvent } from '@/analytics/jk'
 import { JK_EVENTS, JK_PAGE_NAMES } from '@/analytics/jk-events'
 import Markdown from '@/components/Markdown'
 import ChatUIPanel from '@/components/ChatUIPanel'
-import { cleanGalContent, getMessageStyleStore, mergeCharacterCSS } from '@/character'
+import { cleanGalContent, getExpressionStore, getMessageStyleStore, mergeCharacterCSS } from '@/character'
 import { GALRenderer, useCharacterCard } from '@/character/gal-renderer'
 import { ImageInStorage } from '@/components/Image'
-import { getExpressionStore } from '@/character'
 import TTSButton from '@/components/chat/TTSButton'
 import { useCharacterExpression } from '@/hooks/useCharacterExpression'
 import { useCharacterCSS } from '@/hooks/useCharacterCSS'
@@ -124,14 +123,13 @@ const _Message: FC<Props> = (props) => {
   const styleOverride = useQuery({
     queryKey: ['message-style', currentSession?.characterId],
     queryFn: async () => {
-      if (!currentSession?.characterId) return null
-      return getMessageStyleStore().getStyle(currentSession.characterId)
+      return getMessageStyleStore().getStyle(currentSession?.characterId ?? '')
     },
     enabled: !!currentSession?.characterId,
     staleTime: 10 * 60 * 1000,
   })
   const mergedCSS = currentSession?.characterId
-    ? mergeCharacterCSS(currentSession.characterId, characterCSS, styleOverride.data)
+    ? mergeCharacterCSS(currentSession.characterId, characterCSS, styleOverride.data ?? null)
     : characterCSS
   useCharacterCSS(currentSession?.characterId, mergedCSS)
 
