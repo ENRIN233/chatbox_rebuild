@@ -121,6 +121,8 @@ import {
   storeLinkPromise,
 } from './preprocessState'
 import TokenCountMenu from './TokenCountMenu'
+import { TokenUsageBar } from './TokenUsageBar'
+import { ScriptPanel } from '@/components/script/ScriptPanel'
 import { useCacheMetricsStore } from '@/stores/cacheMetricsStore'
 import { CacheBadge } from '@/components/common/CacheBadge'
 
@@ -1299,6 +1301,11 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
         <input className="hidden" {...getInputProps()} />
         <Stack className={cn(widthFull ? 'w-full' : 'max-w-4xl mx-auto')} gap="xs">
           {currentSessionId && <CompactionStatus sessionId={currentSessionId} />}
+          {/* Script execution container (hidden, used by ScriptPanel for iframe sandbox) */}
+          <div id="script-container" style={{ display: 'none' }} />
+          {currentSession?.characterId && (
+            <ScriptPanel />
+          )}
           <Stack
             className={cn(
               'rounded-md bg-chatbox-background-secondary justify-between px-3 py-2',
@@ -1777,23 +1784,15 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   contextWindowKnown={contextWindowKnown}
                   onAutoCompactionChange={sessionId && !isNewSession ? handleAutoCompactionChange : undefined}
                 >
-                  <Flex
-                    align="center"
-                    gap="2"
-                    className={`shrink-0 text-xs cursor-pointer hover:text-chatbox-tint-secondary transition-colors px-2 py-1 rounded-lg hover:bg-[var(--chatbox-background-tertiary)] ${
-                      tokenPercentage && tokenPercentage > 80 ? 'text-red-500' : 'text-chatbox-tint-tertiary'
-                    }`}
-                  >
-                    <ScalableIcon icon={IconArrowUp} size={14} />
-                    {isCalculating && <Loader size={10} />}
-                    <Text span size="xs" className="whitespace-nowrap" c="inherit">
-                      {isCalculating ? '~' : ''}
-                      {formatNumber(totalTokens)}
-                      {tokenPercentage !== null && tokenPercentage > 10 && ` (${tokenPercentage}%)`}
-                    </Text>
-                    <CacheBadge metrics={cacheMetrics} size="xs" />
-                  </Flex>
+                  <TokenUsageBar
+                    totalTokens={totalTokens}
+                    currentInputTokens={currentInputTokens}
+                    contextTokens={contextTokens}
+                    contextWindow={effectiveContextWindow ?? 0}
+                    isCalculating={isCalculating}
+                  />
                 </TokenCountMenu>
+                <CacheBadge metrics={cacheMetrics} size="xs" />
 
                 {/* Model Selector */}
                 <Box className="min-w-0 flex-1 justify-end max-w-[200px]">
