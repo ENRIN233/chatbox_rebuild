@@ -1,9 +1,4 @@
 import { buildContext } from '@shared/context'
-import { buildCharacterContext, estimateCharacterOverhead, CHARACTER_OVERHEAD_SAFETY_MARGIN, getCharacterStore } from '@/character'
-import type { CharacterCard } from '@/character'
-import { getWorldBookStore, matchWorldEntries, injectWorldInfo, DEFAULT_WORLD_BOOK_SETTINGS } from '@/character/world-book'
-import { getPresetStore, assemblePresetMessages } from '@/character/presets'
-import { getScriptStore, executeScriptTrees } from '@/character'
 import { ChatboxAIAPIError, OCRError } from '@shared/models/errors'
 import type { ChatStreamOptions, ModelStreamPart } from '@shared/models/types'
 import { type Message, type MessageContentParts, ModelProviderEnum } from '@shared/types'
@@ -146,124 +141,6 @@ export async function orchestrateGeneration(
       modelSupportToolUseForFile: model.isSupportToolUse('read-file'),
       maxContextMessageCount: settings.maxContextMessageCount,
     })
-
-    // ── Character context injection (Phase 0) ──
-    let characterData: CharacterCard | undefined
-    if (session.characterId) {
-      try {
-        const char = await getCharacterStore().get(session.characterId)
-        if (char) {
-          characterData = char
-          const overheadTokens = estimateCharacterOverhead(char)
-          const DEFAULT_CONTEXT_WINDOW = 128_000
-          const maxOutput = settings.maxTokens ?? 4096
-          const historyBudget = Math.max(
-            1000,
-            DEFAULT_CONTEXT_WINDOW - maxOutput - overheadTokens - CHARACTER_OVERHEAD_SAFETY_MARGIN,
-          )
-          const estimatedMessageCount = Math.max(1, Math.floor(historyBudget / 500))
-          if (estimatedMessageCount < messagesForPrompt.length) {
-            promptMsgs = await buildContext(messagesForPrompt, {
-              attachmentResolver,
-              compactionPoints: session.compactionPoints,
-              modelSupportToolUseForFile: model.isSupportToolUse('read-file'),
-              maxContextMessageCount: estimatedMessageCount,
-            })
-          }
-        }
-      } catch (err) {
-        console.warn('[Character] Failed to load character context:', err)
-      }
-    }
-
-    // ── Then build character context ──
-    if (characterData) {
-      promptMsgs = buildCharacterContext(promptMsgs, characterData, {
-        userName: 'User',
-      })
-    }
-
-    // Inject chat UI toggle instructions (e.g. eavesdropping) into context
-    const chatUIState = session.chatUIState
-    if (chatUIState && Object.keys(chatUIState).length > 0) {
-      const injectionLines: string[] = []
-      if (chatUIState.eavesdropping) {
-        injectionLines.push(
-          '【系统通知】「偷听心声」已开启。请在回复中穿插NPC的内心独白、隐藏想法和真实感受，' +
-          '以明显区别于外部描写的格式呈现。',
-        )
-      }
-      if (injectionLines.length > 0) {
-        const injectionText = injectionLines.join('\n')
-        promptMsgs.unshift({
-          id: `chat-ui-injection-${Date.now()}`,
-          role: 'system',
-          contentParts: [{ type: 'text', text: injectionText }],
-          timestamp: Date.now(),
-        } as Message)
-      }
-    }
-
-    // ── Stage 1: World Info Injection (Phase 3B) ──
-    if (session.worldBookId && characterData) {
-      try {
-        const worldBook = await getWorldBookStore().get(session.worldBookId)
-        if (worldBook) {
-          const entries = Object.values(worldBook.entries || {})
-          const matchCtx = {
-            messages: messagesForPrompt.map((m) => getMessageText(m)).join('\n'),
-            charName: characterData.name,
-            extraSources: [characterData.description, characterData.personality, characterData.scenario].filter(Boolean),
-            generationType: 'normal',
-          } as Parameters<typeof matchWorldEntries>[1]
-          const activated = matchWorldEntries(entries, matchCtx, worldBook as any)
-          promptMsgs = injectWorldInfo(promptMsgs, activated, characterData.name, 'User')
-        }
-      } catch (err) {
-        console.warn('[WorldBook] Failed to inject:', err)
-      }
-    }
-
-    // ── Stage 2: Preset Formatting (Phase 3C) ──
-    if (session.presetId && characterData) {
-      try {
-        const preset = await getPresetStore().get(session.presetId)
-        if (preset) {
-          promptMsgs = assemblePresetMessages(preset, {
-            char: characterData,
-            userName: session.characterName || 'User',
-            messages: promptMsgs,
-          })
-        }
-      } catch (err) {
-        console.warn('[Preset] Failed to apply preset:', err)
-      }
-    }
-
-    // ── Stage 3: Script Execution (Phase 3A) ──
-    if (session.characterId) {
-      try {
-        const globalTrees = await getScriptStore().list('global')
-        const cardTrees = (characterData?.extensions as any)?.script_trees || []
-        const allTrees = [...globalTrees, ...cardTrees]
-        if (allTrees.length > 0) {
-          const scriptContainer = document.getElementById('script-container')
-          if (scriptContainer) {
-            executeScriptTrees(allTrees, {
-              session: {
-                id: session.id,
-                characterId: session.characterId,
-                characterName: session.characterName,
-                messages: promptMsgs as any,
-              },
-              container: scriptContainer,
-            })
-          }
-        }
-      } catch (err) {
-        console.warn('[ScriptEngine] Failed to execute scripts:', err)
-      }
-    }
 
     const infoParts: MessageContentParts = []
 
@@ -420,6 +297,13 @@ export async function orchestrateGeneration(
       }
       await persistStreamingMessage(sessionId, targetMsg, { refreshCounting: true })
       return
+    }
+
+    // Detect network errors (e.g., TypeError: Failed to fetch)
+    if (err instanceof TypeError && err.message === 'Failed to fetch') {
+      err = new Error(
+        'You appear to be offline. The message will be sent when connection is restored.'
+      )
     }
 
     targetMsg = handleGenerationError(err, targetMsg, settings)

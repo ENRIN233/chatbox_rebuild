@@ -1,6 +1,7 @@
 import NiceModal from '@ebay/nice-modal-react'
 import {
   ActionIcon,
+  Badge,
   Box,
   Button,
   Flex,
@@ -13,6 +14,7 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { useViewportSize } from '@mantine/hooks'
+import { IconWifiOff } from '@tabler/icons-react'
 import {
   getFileAcceptConfig,
   getFileAcceptString,
@@ -53,6 +55,7 @@ import { createModelDependencies } from '@/adapters'
 import useInputBoxHistory from '@/hooks/useInputBoxHistory'
 import { useKnowledgeBase } from '@/hooks/useKnowledgeBase'
 import { useMessageInput } from '@/hooks/useMessageInput'
+import { useNetworkStatus } from '@/hooks/useNetworkStatus'
 import { useProviders } from '@/hooks/useProviders'
 import { useSaveBlob } from '@/hooks/useSaveBlob'
 import { useIsSmallScreen } from '@/hooks/useScreenChange'
@@ -76,6 +79,7 @@ import * as atoms from '@/stores/atoms'
 import { compactionUIStateMapAtom } from '@/stores/atoms/compactionAtoms'
 import * as chatStore from '@/stores/chatStore'
 import { useSession, useSessionSettings } from '@/stores/chatStore'
+import { useMessageQueueStore } from '@/stores/messageQueueStore'
 import { settingsStore, useSettingsStore } from '@/stores/settingsStore'
 import { useUIStore } from '@/stores/uiStore'
 import { delay } from '@/utils'
@@ -117,8 +121,6 @@ import {
   storeLinkPromise,
 } from './preprocessState'
 import TokenCountMenu from './TokenCountMenu'
-import { TokenUsageBar } from './TokenUsageBar'
-import { ScriptPanel } from '@/components/script/ScriptPanel'
 
 export type InputBoxPayload = {
   constructedMessage: Message
@@ -245,6 +247,8 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
     const shortcuts = useSettingsStore((state) => state.shortcuts)
     const widthFull = useUIStore((s) => s.widthFull) || fullWidth
     const saveBlob = useSaveBlob()
+    const { isOnline } = useNetworkStatus()
+    const { queue, enqueue } = useMessageQueueStore()
 
     const currentSessionId = sessionId
     const isNewSession = currentSessionId === 'new'
@@ -690,6 +694,31 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
         hasPreprocessErrors ||
         hasBlockedSessionRagFiles
       ) {
+        return
+      }
+
+      // If offline, queue the message and return
+      if (!isOnline) {
+        const text = latestInputRef.current || preConstructedMessage.message?.contentParts?.find((p) => p.type === 'text')?.text || ''
+        if (text.trim() || pictureKeys?.length || attachments?.length || links?.length) {
+          enqueue(currentSessionId || 'new', text)
+          toastActions.add(t('You are offline. Message queued and will be sent when connection is restored.'))
+          // Clear input
+          messageInputFieldRef.current?.clearDraft()
+          setLinks([])
+          setPreConstructedMessage({
+            draftMessageId: undefined,
+            text: '',
+            pictureKeys: [],
+            attachments: [],
+            links: [],
+            preprocessedFiles: [],
+            preprocessedLinks: [],
+            preprocessingStatus: { files: {}, links: {} },
+            preprocessingPromises: { files: new Map(), links: new Map() },
+            message: undefined,
+          })
+        }
         return
       }
 
@@ -1267,11 +1296,6 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
         <input className="hidden" {...getInputProps()} />
         <Stack className={cn(widthFull ? 'w-full' : 'max-w-4xl mx-auto')} gap="xs">
           {currentSessionId && <CompactionStatus sessionId={currentSessionId} />}
-          {/* Script execution container (hidden, used by ScriptPanel for iframe sandbox) */}
-          <div id="script-container" style={{ display: 'none' }} />
-          {currentSession?.characterId && (
-            <ScriptPanel />
-          )}
           <Stack
             className={cn(
               'rounded-md bg-chatbox-background-secondary justify-between px-3 py-2',
@@ -1297,50 +1321,75 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
               />
 
               {/* Send Button */}
-              <ActionIcon
-                disabled={
-                  (disableSubmit ||
-                    isPreprocessing ||
-                    isSubmitting ||
-                    isCompactionRunning ||
-                    hasPreprocessErrors ||
-                    hasBlockedSessionRagFiles) &&
-                  !generating
-                }
-                size={32}
-                variant="filled"
-                color={generating ? 'dark' : 'chatbox-brand'}
-                radius="xl"
-                onClick={generating ? onStopGenerating : () => handleSubmit()}
-                className={cn(
-                  'shrink-0 mb-1',
-                  !generating &&
+              <Tooltip
+                label={t('You are offline')}
+                withArrow
+                disabled={isOnline}
+              >
+                <ActionIcon
+                  disabled={
                     (disableSubmit ||
                       isPreprocessing ||
                       isSubmitting ||
                       isCompactionRunning ||
                       hasPreprocessErrors ||
-                      hasBlockedSessionRagFiles) &&
-                    'disabled:!opacity-100 !text-white'
-                )}
-                style={
-                  !generating &&
-                  (disableSubmit ||
-                    isPreprocessing ||
-                    isSubmitting ||
-                    isCompactionRunning ||
-                    hasPreprocessErrors ||
-                    hasBlockedSessionRagFiles)
-                    ? { backgroundColor: 'rgba(222, 226, 230, 1)' }
-                    : undefined
-                }
-              >
-                {generating ? (
-                  <ScalableIcon icon={IconPlayerStopFilled} size={16} />
-                ) : (
-                  <ScalableIcon icon={IconArrowUp} size={16} />
-                )}
-              </ActionIcon>
+                      hasBlockedSessionRagFiles ||
+                      !isOnline) &&
+                    !generating
+                  }
+                  size={32}
+                  variant="filled"
+                  color={generating ? 'dark' : 'chatbox-brand'}
+                  radius="xl"
+                  onClick={generating ? onStopGenerating : () => handleSubmit()}
+                  className={cn(
+                    'shrink-0 mb-1',
+                    !generating &&
+                      (disableSubmit ||
+                        isPreprocessing ||
+                        isSubmitting ||
+                        isCompactionRunning ||
+                        hasPreprocessErrors ||
+                        hasBlockedSessionRagFiles ||
+                        !isOnline) &&
+                      'disabled:!opacity-100 !text-white'
+                  )}
+                  style={
+                    !generating &&
+                    (disableSubmit ||
+                      isPreprocessing ||
+                      isSubmitting ||
+                      isCompactionRunning ||
+                      hasPreprocessErrors ||
+                      hasBlockedSessionRagFiles ||
+                      !isOnline)
+                      ? { backgroundColor: 'rgba(222, 226, 230, 1)' }
+                      : undefined
+                  }
+                >
+                  {generating ? (
+                    <ScalableIcon icon={IconPlayerStopFilled} size={16} />
+                  ) : (
+                    <ScalableIcon icon={IconArrowUp} size={16} />
+                  )}
+                </ActionIcon>
+              </Tooltip>
+              {/* Queue indicator */}
+              {queue.length > 0 && (
+                <Badge
+                  size="sm"
+                  variant="filled"
+                  color="yellow"
+                  ml={4}
+                  style={{ cursor: 'pointer' }}
+                  title={t('Pending messages: {{count}}', { count: queue.length })}
+                >
+                  <Flex align="center" gap={4}>
+                    <IconWifiOff size={12} />
+                    <Text size="xs">{queue.length}</Text>
+                  </Flex>
+                </Badge>
+              )}
             </Flex>
 
             {(!!pictureKeys.length || !!attachments.length || !!links.length) && (
@@ -1725,13 +1774,21 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   contextWindowKnown={contextWindowKnown}
                   onAutoCompactionChange={sessionId && !isNewSession ? handleAutoCompactionChange : undefined}
                 >
-                  <TokenUsageBar
-                    totalTokens={totalTokens}
-                    currentInputTokens={currentInputTokens}
-                    contextTokens={contextTokens}
-                    contextWindow={effectiveContextWindow ?? 0}
-                    isCalculating={isCalculating}
-                  />
+                  <Flex
+                    align="center"
+                    gap="2"
+                    className={`shrink-0 text-xs cursor-pointer hover:text-chatbox-tint-secondary transition-colors px-2 py-1 rounded-lg hover:bg-[var(--chatbox-background-tertiary)] ${
+                      tokenPercentage && tokenPercentage > 80 ? 'text-red-500' : 'text-chatbox-tint-tertiary'
+                    }`}
+                  >
+                    <ScalableIcon icon={IconArrowUp} size={14} />
+                    {isCalculating && <Loader size={10} />}
+                    <Text span size="xs" className="whitespace-nowrap" c="inherit">
+                      {isCalculating ? '~' : ''}
+                      {formatNumber(totalTokens)}
+                      {tokenPercentage !== null && tokenPercentage > 10 && ` (${tokenPercentage}%)`}
+                    </Text>
+                  </Flex>
                 </TokenCountMenu>
 
                 {/* Model Selector */}

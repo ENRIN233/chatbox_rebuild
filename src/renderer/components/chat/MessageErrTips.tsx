@@ -4,7 +4,8 @@ import { aiProviderNameHash } from '@shared/models'
 import { ChatboxAIAPIError } from '@shared/models/errors'
 import type { Message } from '@shared/types'
 import { ModelProviderEnum } from '@shared/types/provider'
-import { IconCheck, IconChevronDown, IconChevronUp, IconCopy, IconLanguage, IconReload } from '@tabler/icons-react'
+import { Alert, Group } from '@mantine/core'
+import { IconCheck, IconChevronDown, IconChevronUp, IconCopy, IconLanguage, IconReload, IconWifiOff } from '@tabler/icons-react'
 import type React from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -302,6 +303,12 @@ export default function MessageErrTips(props: { msg: Message; onRetry?: () => vo
     if (proxy) {
       tips.push(<Trans i18nKey="network proxy error tips" values={{ proxy }} />)
     }
+  } else if (msg.error?.includes('offline') || msg.error?.includes('Failed to fetch')) {
+    tips.push(
+      <Alert variant="filled" color="yellow" radius="sm" py={6} icon={<IconWifiOff size={16} />}>
+        <Text size="sm">{msg.error}</Text>
+      </Alert>
+    )
   } else if (msg.errorCode === 10003) {
     tips.push(
       <Trans

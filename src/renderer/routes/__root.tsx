@@ -1,6 +1,7 @@
 import { type RemoteConfig, Theme } from '@shared/types'
 import { z } from 'zod'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
+import { OfflineBanner } from '@/components/common/OfflineBanner'
 import Toasts from '@/components/common/Toasts'
 import DesktopDownloadReminder from '@/components/layout/DesktopDownloadReminder'
 import ExitFullscreenButton from '@/components/layout/ExitFullscreenButton'
@@ -277,8 +278,6 @@ function Root() {
       pageName = JK_PAGE_NAMES.IMAGE_PAGE
     } else if (pathname.startsWith('/copilots')) {
       pageName = JK_PAGE_NAMES.COPILOTS_PAGE
-    } else if (pathname.startsWith('/characters')) {
-      pageName = JK_PAGE_NAMES.CHARACTERS_PAGE
     } else if (pathname.startsWith('/settings')) {
       pageName = JK_PAGE_NAMES.SETTING_PAGE
     } else if (pathname.startsWith('/guide')) {
@@ -339,6 +338,7 @@ function Root() {
           }}
         >
           <ErrorBoundary name="main">
+            <OfflineBanner />
             <Outlet />
           </ErrorBoundary>
         </Box>
