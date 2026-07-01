@@ -180,6 +180,34 @@ export async function orchestrateGeneration(
       messages: promptMsgs,
     })
 
+    // ── Stage 4: SillyTavern Macro Resolution (Phase 3D) ──
+    if (session.characterId) {
+      try {
+        const { resolveSTMacrosInMessages, getSTVariableStore } = await import(
+          '@/character/st-variables'
+        )
+        const { getCharacterStore } = await import('@/character')
+        const characterData = session.characterId ? await getCharacterStore().get(session.characterId) : undefined
+        const globalVars = await getSTVariableStore().getAllGlobal()
+        const lastUserMsg = messagesForPrompt
+          .slice()
+          .reverse()
+          .find((m) => m.role === 'user')
+        promptMsgs = await resolveSTMacrosInMessages(promptMsgs, {
+          globalVars,
+          chatVars: (session as any).stChatVars ?? {},
+          userInput: lastUserMsg ? getMessageText(lastUserMsg) : undefined,
+          charName: characterData?.name,
+          userName: 'User',
+          chatHistory: messagesForPrompt
+            .map((m) => `${m.role}: ${getMessageText(m)}`)
+            .join('\n'),
+        })
+      } catch (err) {
+        console.warn('[STMacros] Failed to resolve:', err)
+      }
+    }
+
     let injectedMessages = injectModelSystemPrompt(
       model.modelId,
       promptMsgs,
@@ -285,28 +313,6 @@ export async function orchestrateGeneration(
       usage: processorState.usage,
     }
 
-    // Extract cache metrics from the response usage
-    if (processorState.usage) {
-      const { useCacheMetricsStore } = await import('@/stores/cacheMetricsStore')
-      const usage = processorState.usage as Record<string, unknown>
-      const cacheReadTokens =
-        (usage.cachedInputTokens as number) ??
-        (usage.cacheReadInputTokens as number) ??
-        (usage as any).prompt_tokens_details?.cached_tokens ??
-        0
-      const cacheCreationTokens =
-        (usage.cacheCreationInputTokens as number) ??
-        (usage.cache_creation_input_tokens as number) ??
-        0
-      const totalTokens = (usage.totalTokens as number) ?? 0
-      useCacheMetricsStore.getState().setMetrics({
-        cacheReadTokens,
-        cacheCreationTokens,
-        cacheHitRatio: totalTokens > 0 ? cacheReadTokens / totalTokens : 0,
-        totalTokens,
-      })
-    }
-
     await persistStreamingMessage(sessionId, targetMsg, { refreshCounting: true })
     appleAppStore.tickAfterMessageGenerated()
   } catch (err: unknown) {
@@ -319,14 +325,6 @@ export async function orchestrateGeneration(
       }
       await persistStreamingMessage(sessionId, targetMsg, { refreshCounting: true })
       return
-    }
-
-    // Detect network errors (TypeError messages vary by browser/environment:
-    // Electron/Chrome: "Failed to fetch", Firefox: "NetworkError", Safari: "Load failed", Node: "fetch failed")
-    if (err instanceof TypeError && err.message.toLowerCase().includes('fetch')) {
-      err = new Error(
-        'You appear to be offline. The message will be sent when connection is restored.'
-      )
     }
 
     targetMsg = handleGenerationError(err, targetMsg, settings)

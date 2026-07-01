@@ -69,4 +69,16 @@ describe('replacePresetMacros', () => {
     const ctx: MacroReplacementContext = { char }
     expect(replacePresetMacros('Before {{outlet::Lore}} after', ctx)).toBe('Before  after')
   })
+
+  it('replaces {{chatHistory}} with chat history', () => {
+    const char = createDefaultCharacter('Historian')
+    const ctx: MacroReplacementContext = { char, chatHistory: 'User: Hello\nHistorian: Hi there!' }
+    expect(replacePresetMacros('{{chatHistory}}', ctx)).toBe('User: Hello\nHistorian: Hi there!')
+  })
+
+  it('replaces {{chatHistory}} with empty string when undefined', () => {
+    const char = createDefaultCharacter('Silent')
+    const ctx: MacroReplacementContext = { char }
+    expect(replacePresetMacros('{{chatHistory}}', ctx)).toBe('')
+  })
 })

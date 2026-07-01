@@ -108,7 +108,7 @@ export function assemblePresetMessages(
   // 7. Custom relative-position prompts (sorted by order ASC)
   const allPrompts = preset.prompts || []
   const relativePrompts = allPrompts
-    .filter((p: PresetPrompt) => p.enabled && p.position === 'relative')
+    .filter((p: PresetPrompt) => p.enabled && p.position === 'relative' && !p.marker)
     .sort((a, b) => a.order - b.order)
   for (const p of relativePrompts) {
     const processed = replacePresetMacros(p.content, macroCtx)
@@ -122,7 +122,7 @@ export function assemblePresetMessages(
 
   // 8. Inject in-chat prompts at depth, then append chat history
   const inChatPrompts = allPrompts
-    .filter((p: PresetPrompt) => p.enabled && p.position === 'in_chat')
+    .filter((p: PresetPrompt) => p.enabled && p.position === 'in_chat' && !p.marker)
     .sort((a, b) => a.order - b.order)
 
   const historyMessages = [...ctx.messages]

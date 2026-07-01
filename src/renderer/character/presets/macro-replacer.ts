@@ -12,6 +12,7 @@ export interface MacroReplacementContext {
   personaDescription?: string
   worldInfoBefore?: string
   worldInfoAfter?: string
+  chatHistory?: string
 }
 
 /**
@@ -30,6 +31,7 @@ export interface MacroReplacementContext {
  *   {{description}}   → char.description
  *   {{wi_before}}     → worldInfoBefore (or "")
  *   {{wi_after}}      → worldInfoAfter (or "")
+ *   {{chatHistory}}    → chatHistory (or "")
  *   {{outlet::Name}} → placeholder for world book outlet (replaced with "")
  */
 export function replacePresetMacros(text: string, ctx: MacroReplacementContext): string {
@@ -52,6 +54,9 @@ export function replacePresetMacros(text: string, ctx: MacroReplacementContext):
   // World info
   result = result.replace(/{{\s*wi_before\s*}}/gi, ctx.worldInfoBefore || '')
   result = result.replace(/{{\s*wi_after\s*}}/gi, ctx.worldInfoAfter || '')
+
+  // Chat history
+  result = result.replace(/{{\s*chatHistory\s*}}/gi, ctx.chatHistory ?? '')
 
   // {{original}} is preserved as-is (SillyTavern placeholder for per-char PHI override)
   // -- no replacement needed, the token stays in the text

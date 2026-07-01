@@ -274,18 +274,14 @@ export const SessionSchema = z.object({
   hidden: z.boolean().optional(), // Hidden from session list (e.g., migrated picture sessions)
   copilotId: z.string().optional(),
   assistantAvatarKey: z.string().optional(),
-  // 🔴 NEW: Character card integration
-  characterId: z.string().optional(),
-  characterName: z.string().optional(),
   backgroundImage: ImageSourceSchema.optional(),
+  characterId: z.string().optional(),
   settings: SessionSettingsSchema.optional(),
   threads: z.array(SessionThreadSchema).optional(),
   threadName: z.string().optional(),
   messageForksHash: z.record(z.string(), MessageForkSchema).optional(),
-  chatUIState: z.record(z.string(), z.boolean()).optional(),
-  worldBookId: z.string().optional(),
-  presetId: z.string().optional(),
   compactionPoints: z.array(CompactionPointSchema).optional(),
+  stChatVars: z.record(z.string(), z.string()).optional(),
 })
 
 export const SessionMetaSchema = SessionSchema.pick({

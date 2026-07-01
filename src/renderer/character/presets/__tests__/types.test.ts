@@ -30,6 +30,32 @@ describe('PresetPromptSchema', () => {
     const result = PresetPromptSchema.parse({ name: 'p', triggers: ['normal', 'swipe'] })
     expect(result.triggers).toEqual(['normal', 'swipe'])
   })
+
+  it('parses with identifier and marker fields', () => {
+    const result = PresetPromptSchema.parse({
+      identifier: 'abc-123',
+      name: 'Test',
+      marker: true,
+    })
+    expect(result.identifier).toBe('abc-123')
+    expect(result.marker).toBe(true)
+  })
+
+  it('defaults marker to false when missing', () => {
+    const result = PresetPromptSchema.parse({ name: 'Test' })
+    expect(result.marker).toBe(false)
+  })
+
+  it('handles SillyTavern extra fields gracefully via strip()', () => {
+    const result = PresetPromptSchema.parse({
+      name: 'Test',
+      forbid_overrides: true,
+      system_prompt: false,
+      injection_trigger: [],
+    })
+    // strip should remove unknown fields
+    expect((result as any).forbid_overrides).toBeUndefined()
+  })
 })
 
 describe('PresetDataSchema', () => {
@@ -70,5 +96,19 @@ describe('PresetDataSchema', () => {
     expect(result).not.toHaveProperty('unknown_key')
     // Known fields should still get defaults
     expect(result.name).toBe('Untitled Preset')
+  })
+
+  it('parses a full SillyTavern preset with prompts that have identifier and marker', () => {
+    const data = {
+      name: 'Test Preset',
+      prompts: [
+        { identifier: 'p1', name: 'Prompt 1', marker: true },
+        { identifier: 'p2', name: 'Prompt 2', marker: false, content: 'Hello {{char}}' },
+      ],
+    }
+    const result = PresetDataSchema.parse(data)
+    expect(result.prompts).toHaveLength(2)
+    expect(result.prompts[0].marker).toBe(true)
+    expect(result.prompts[1].marker).toBe(false)
   })
 })

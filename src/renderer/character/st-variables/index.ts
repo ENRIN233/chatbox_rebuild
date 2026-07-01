@@ -1,0 +1,5 @@
+export { ST_VARIABLES_STORAGE_KEY } from './types'
+export type { GlobalVarStoreData, MacroContext } from './types'
+export { createSTVariableStore, getSTVariableStore } from './store'
+export type { STVariableStore } from './store'
+export { resolveSTMacros, resolveSTMacrosInMessages } from './resolver'

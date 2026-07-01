@@ -47,3 +47,9 @@ export { mergeCharacterCSS } from './message-style/merge'
 // Voice Config
 export { createVoiceStore, getVoiceStore } from './voice-store'
 export type { VoiceStore, CharacterVoiceConfig } from './voice-store'
+
+// SillyTavern Variable System (Phase 3D)
+export { createSTVariableStore, getSTVariableStore } from './st-variables/store'
+export type { STVariableStore } from './st-variables/store'
+export { resolveSTMacros, resolveSTMacrosInMessages } from './st-variables/resolver'
+export type { MacroContext } from './st-variables/types'

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 export const PresetPromptSchema = z.object({
+  identifier: z.string().optional(),
   name: z.string(),
   role: z.enum(['system', 'user', 'assistant']).default('system'),
   content: z.string().default(''),
@@ -8,6 +9,7 @@ export const PresetPromptSchema = z.object({
   depth: z.number().default(0),
   order: z.number().default(100),
   enabled: z.boolean().default(true),
+  marker: z.boolean().default(false),
   triggers: z.array(z.enum(['normal', 'continue', 'impersonate', 'swipe', 'regenerate', 'quiet'])).default([]),
 })
 
