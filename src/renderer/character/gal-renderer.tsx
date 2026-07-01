@@ -4,6 +4,7 @@ import { type FC, memo, useCallback, useEffect, useMemo, useRef, useState } from
 import type { CharacterCard } from './types'
 import { getCharacterStore } from './store'
 import { applyRegexScripts, getMergedScripts } from './regex-scripts'
+import { extractXMLContentToHTML } from './xml-extractor'
 import { cleanGalContent } from './greeting-utils'
 import './gal.css'
 
@@ -50,13 +51,16 @@ export const GALRenderer: FC<GALRendererProps> = memo(({ content, card }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const [expandedCGs, setExpandedCGs] = useState<Set<string>>(new Set())
 
-  // Pipeline: scripts → apply → sanitize (always computed via useMemo at top level)
+  // Pipeline: scripts → apply → xml-extract → sanitize (always computed via useMemo at top level)
   const sanitizedHTML = useMemo(() => {
     if (!card) return ''
     const scripts = getMergedScripts(card)
-    const processed = stripExpressionTags(applyRegexScripts(content, scripts))
+    const textAfterScripts = stripExpressionTags(applyRegexScripts(content, scripts))
+    // Phase: Structured XML extraction (dream_plot, custom schemas, etc.)
+    // Converts <dream_body> to display content, metadata to collapsible <details>
+    const textAfterXML = extractXMLContentToHTML(textAfterScripts)
     // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by DOMPurify before rendering
-    return DOMPurify.sanitize(processed, { ALLOW_DATA_ATTR: true })
+    return DOMPurify.sanitize(textAfterXML, { ALLOW_DATA_ATTR: true })
   }, [content, card])
 
   // Event delegation for interactive elements (CG click, danmaku pause)

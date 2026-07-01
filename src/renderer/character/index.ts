@@ -53,3 +53,7 @@ export { createSTVariableStore, getSTVariableStore } from './st-variables/store'
 export type { STVariableStore } from './st-variables/store'
 export { resolveSTMacros, resolveSTMacrosInMessages } from './st-variables/resolver'
 export type { MacroContext } from './st-variables/types'
+
+// XML Content Extractor (dream_plot, custom schemas)
+export { extractXMLContent, extractXMLContentToHTML } from './xml-extractor'
+export type { ExtractedXML, XMLMetadataSection } from './xml-extractor'

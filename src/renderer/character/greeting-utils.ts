@@ -25,6 +25,10 @@ export function cleanGalContent(content: string): string {
     .replace(/<uterus>[\s\S]*?<\/uterus>/gi, '')
     .replace(/【直播人数[\s\S]*?<\/marquee>/gi, '')
     .replace(/<marquee[\s\S]*?<\/marquee>/gi, '')
+    // Structured XML tags (dream_plot, custom schemas)
+    .replace(/<dream_plot>[\s\S]*?<\/dream_plot>/gi, '')
+    .replace(/<\/?(?:dream_body|dream_after_format|dream_after_thinking|paragraph|original|analysis|revised)>/gi, '')
+    .replace(/<xs:schema[\s\S]*?<\/xs:schema>/gi, '')
     .replace(/^\s*<[^>]+>\s*/gm, '') // stray isolated HTML tags on their own lines
     .replace(/\n{3,}/g, '\n\n')
     .trim()
