@@ -14,6 +14,11 @@ vi.mock('@/components/Image', () => ({
   ),
 }))
 
+// Mock useScreenChange to avoid MUI useMediaQuery dependency issues
+vi.mock('@/hooks/useScreenChange', () => ({
+  useIsSmallScreen: () => false,
+}))
+
 const mockCharacter: CharacterSummary = {
   id: 'char-1',
   name: 'Alice',
