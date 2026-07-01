@@ -10,6 +10,8 @@ interface CharacterStoreData {
   detail: Record<string, CharacterCard>
 }
 
+const FAVORITES_KEY = 'character_favorites'
+
 export interface CharacterStore {
   list(): Promise<CharacterSummary[]>
   get(id: string): Promise<CharacterCard | null>
@@ -23,6 +25,8 @@ export interface CharacterStore {
   setAvatarBlob(id: string, blob: Blob): Promise<string>
   bindToSession(sessionId: string, characterId: string): Promise<void>
   unbindFromSession(sessionId: string): Promise<void>
+  toggleFavorite(id: string): Promise<void>
+  getFavoriteIds(): Promise<string[]>
 }
 
 export function createCharacterStore(): CharacterStore {
@@ -36,10 +40,21 @@ export function createCharacterStore(): CharacterStore {
     await storage.setItemNow(dataKey, data)
   }
 
+  async function getFavorites(): Promise<Record<string, boolean>> {
+    return storage.getItem<Record<string, boolean>>(FAVORITES_KEY, {})
+  }
+
+  async function saveFavorites(favorites: Record<string, boolean>): Promise<void> {
+    await storage.setItemNow(FAVORITES_KEY, favorites)
+  }
+
   return {
     async list(): Promise<CharacterSummary[]> {
       const data = await getData()
-      return [...data.list].sort((a, b) => b.updatedAt - a.updatedAt)
+      const favorites = await getFavorites()
+      return [...data.list]
+        .map((s) => ({ ...s, favorited: !!favorites[s.id] }))
+        .sort((a, b) => b.updatedAt - a.updatedAt)
     },
 
     async get(id: string): Promise<CharacterCard | null> {
@@ -53,14 +68,18 @@ export function createCharacterStore(): CharacterStore {
       expressions?: Record<string, string>,
     ): Promise<string> {
       const id = uuidv4()
+      const now = Date.now()
       const data = await getData()
       data.detail[id] = card
       data.list.push({
         id,
         name: card.name,
         tags: card.tags,
-        updatedAt: Date.now(),
+        updatedAt: now,
         avatarBlobKey: null,
+        favorited: false,
+        createdAt: now,
+        description: card.description || undefined,
       })
       await saveData(data)
       if (avatarBlob) {
@@ -92,6 +111,12 @@ export function createCharacterStore(): CharacterStore {
       delete data.detail[id]
       data.list = data.list.filter((s) => s.id !== id)
       await saveData(data)
+      // Clean up favorite if present
+      const favorites = await getFavorites()
+      if (favorites[id]) {
+        delete favorites[id]
+        await saveFavorites(favorites)
+      }
       try {
         await storage.delBlob(`char_avatar:${id}`)
       } catch {
@@ -142,6 +167,21 @@ export function createCharacterStore(): CharacterStore {
       if (summary) summary.avatarBlobKey = key
       await saveData(data)
       return key
+    },
+
+    async toggleFavorite(id: string): Promise<void> {
+      const favorites = await getFavorites()
+      if (favorites[id]) {
+        delete favorites[id]
+      } else {
+        favorites[id] = true
+      }
+      await saveFavorites(favorites)
+    },
+
+    async getFavoriteIds(): Promise<string[]> {
+      const favorites = await getFavorites()
+      return Object.keys(favorites).filter((id) => favorites[id])
     },
 
     async bindToSession() {},

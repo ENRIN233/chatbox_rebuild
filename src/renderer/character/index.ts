@@ -36,3 +36,10 @@ export type { ExpressionStore } from './expression-store'
 
 // CSS Injection
 export { sanitizeCSS, injectCharacterCSS, removeCharacterCSS } from './css/css-injector'
+
+// Message Style (Phase B P1)
+export { CharacterMessageStyleSchema } from './message-style/types'
+export type { CharacterMessageStyle, CharacterStyleOverride } from './message-style/types'
+export { createMessageStyleStore, getMessageStyleStore } from './message-style/store'
+export type { MessageStyleStore } from './message-style/store'
+export { mergeCharacterCSS } from './message-style/merge'

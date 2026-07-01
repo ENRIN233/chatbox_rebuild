@@ -1,19 +1,29 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Button, Flex, Grid, Stack, Text, LoadingOverlay } from '@mantine/core'
+import {
+  Button,
+  Flex,
+  Grid,
+  LoadingOverlay,
+  Stack,
+  Text,
+} from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getCharacterStore, replaceMacros } from '@/character'
 import type { CharacterSummary } from '@/character'
 import type { Message } from '@shared/types'
 import { createSession } from '@/stores/chatStore'
 import { v4 as uuidv4 } from 'uuid'
-import { CharacterItem } from './-components/CharacterItem'
+import { CharacterCardLarge } from '@/components/character/CharacterCardLarge'
+import { CharacterGalleryToolbar } from '@/components/character/CharacterGalleryToolbar'
 import { CharacterDetailModal } from './-components/CharacterDetailModal'
 import { CharacterImportDialog } from './-components/CharacterImportDialog'
 
 export const Route = createFileRoute('/characters/')({
   component: CharactersGallery,
 })
+
+const PAGE_SIZE = 50
 
 function CharactersGallery() {
   const navigate = useNavigate()
@@ -22,6 +32,14 @@ function CharactersGallery() {
   const [error, setError] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+
+  // Filtering / sorting state
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedTags, setSelectedTags] = useState<string[]>([])
+  const [sortBy, setSortBy] = useState<'name' | 'updatedAt'>('updatedAt')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false)
 
   const loadCharacters = useCallback(async () => {
     setLoading(true)
@@ -30,7 +48,7 @@ function CharactersGallery() {
       const store = getCharacterStore()
       const list = await store.list()
       setCharacters(list)
-    } catch (err) {
+    } catch {
       setError('Failed to load characters')
     } finally {
       setLoading(false)
@@ -40,6 +58,56 @@ function CharactersGallery() {
   useEffect(() => {
     loadCharacters()
   }, [loadCharacters])
+
+  // Collect unique tags from all characters
+  const availableTags = useMemo(() => {
+    const tagSet = new Set<string>()
+    for (const ch of characters) {
+      for (const tag of ch.tags.split(',').map((t) => t.trim()).filter(Boolean)) {
+        tagSet.add(tag.toLowerCase())
+      }
+    }
+    return [...tagSet].sort()
+  }, [characters])
+
+  // Filtering logic
+  const filteredCharacters = useMemo(() => {
+    let result = characters
+
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase()
+      result = result.filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          c.tags.toLowerCase().includes(q) ||
+          (c.description || '').toLowerCase().includes(q),
+      )
+    }
+
+    if (selectedTags.length > 0) {
+      result = result.filter((c) => {
+        const cardTags = c.tags.split(',').map((t) => t.trim().toLowerCase())
+        return selectedTags.every((t) => cardTags.includes(t.toLowerCase()))
+      })
+    }
+
+    if (showFavoritesOnly) {
+      result = result.filter((c) => c.favorited)
+    }
+
+    result = [...result].sort((a, b) => {
+      const dir = sortDir === 'asc' ? 1 : -1
+      if (sortBy === 'name') {
+        return a.name.localeCompare(b.name) * dir
+      }
+      return (a.updatedAt - b.updatedAt) * dir
+    })
+
+    return result
+  }, [characters, searchQuery, selectedTags, sortBy, sortDir, showFavoritesOnly])
+
+  const visibleCharacters = filteredCharacters.slice(0, visibleCount)
+  const hasMore = visibleCharacters.length < filteredCharacters.length
 
   const handleImported = useCallback(() => {
     setImportOpen(false)
@@ -57,11 +125,17 @@ function CharactersGallery() {
   )
 
   const handleStartChat = useCallback(
-    async (characterId: string, characterName: string, avatarBlobKey: string | null, selectedGreeting: string, worldBookId?: string, presetId?: string) => {
+    async (
+      characterId: string,
+      characterName: string,
+      avatarBlobKey: string | null,
+      selectedGreeting: string,
+      worldBookId?: string,
+      presetId?: string,
+    ) => {
       setSelectedId(null)
 
       try {
-        // Pre-seed the selected greeting as the first assistant message
         let messages: Message[] = []
         if (selectedGreeting) {
           const greetingText = replaceMacros(selectedGreeting, characterName, 'User')
@@ -97,9 +171,67 @@ function CharactersGallery() {
     [navigate],
   )
 
+  const handleCardStartChat = useCallback(
+    (id: string) => {
+      setSelectedId(id)
+    },
+    [],
+  )
+
+  const handleToggleFavorite = useCallback(
+    async (id: string, _favorited: boolean) => {
+      const store = getCharacterStore()
+      await store.toggleFavorite(id)
+      // Reload to get fresh state
+      loadCharacters()
+    },
+    [loadCharacters],
+  )
+
+  const handleTagClick = useCallback((tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev : [...prev, tag],
+    )
+  }, [])
+
+  const handleSortChange = useCallback((by: string, dir: string) => {
+    setSortBy(by as 'name' | 'updatedAt')
+    setSortDir(dir as 'asc' | 'desc')
+  }, [])
+
+  const handleLoadMore = useCallback(() => {
+    setVisibleCount((prev) => prev + PAGE_SIZE)
+  }, [])
+
+  // Reset visible count when filters change
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE)
+  }, [searchQuery, selectedTags, sortBy, sortDir, showFavoritesOnly])
+
   return (
-    <Stack px="sm" py="xl" gap="lg" className="max-w-7xl">
-      {/* Header */}
+    <Stack px="sm" py="xl" gap="lg" className="max-w-7xl mx-auto">
+      {/* Toolbar */}
+      <CharacterGalleryToolbar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        selectedTags={selectedTags}
+        availableTags={availableTags}
+        onTagToggle={(tag) =>
+          setSelectedTags((prev) =>
+            prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+          )
+        }
+        onClearTags={() => setSelectedTags([])}
+        sortBy={sortBy}
+        sortDir={sortDir}
+        onSortChange={handleSortChange}
+        showFavoritesOnly={showFavoritesOnly}
+        onFavoritesToggle={() => setShowFavoritesOnly((prev) => !prev)}
+        totalCount={characters.length}
+        filteredCount={filteredCharacters.length}
+      />
+
+      {/* Header with import button */}
       <Flex justify="flex-end">
         <Button
           leftSection={<IconPlus size={18} />}
@@ -144,19 +276,55 @@ function CharactersGallery() {
           </div>
         )}
 
-        {/* List state */}
-        {!loading && !error && characters.length > 0 && (
-          <Grid gutter="xs">
-            {characters.map((ch) => (
-              <Grid.Col span={{ base: 12, sm: 6, md: 4, lg: 3 }} key={ch.id}>
-                <CharacterItem
-                  character={ch}
-                  onStartChat={(id) => setSelectedId(id)}
-                  onDelete={(id) => { handleDelete(id) }}
-                />
-              </Grid.Col>
-            ))}
-          </Grid>
+        {/* No results state */}
+        {!loading && !error && characters.length > 0 && filteredCharacters.length === 0 && (
+          <div className="py-12 text-center">
+            <Stack align="center" gap="md">
+              <Text c="dimmed" size="sm">
+                No characters match your filters.
+              </Text>
+              <Button
+                variant="light"
+                onClick={() => {
+                  setSearchQuery('')
+                  setSelectedTags([])
+                  setShowFavoritesOnly(false)
+                }}
+              >
+                Clear Filters
+              </Button>
+            </Stack>
+          </div>
+        )}
+
+        {/* Gallery grid */}
+        {!loading && !error && filteredCharacters.length > 0 && (
+          <>
+            <Grid gutter="md">
+              {visibleCharacters.map((ch) => (
+                <Grid.Col
+                  span={{ base: 12, sm: 6, md: 4, lg: 3 }}
+                  key={ch.id}
+                >
+                  <CharacterCardLarge
+                    character={ch}
+                    onStartChat={handleCardStartChat}
+                    onToggleFavorite={handleToggleFavorite}
+                    onTagClick={handleTagClick}
+                  />
+                </Grid.Col>
+              ))}
+            </Grid>
+
+            {/* Load more */}
+            {hasMore && (
+              <Flex justify="center" mt="xl">
+                <Button variant="light" onClick={handleLoadMore}>
+                  Load More ({filteredCharacters.length - visibleCharacters.length} remaining)
+                </Button>
+              </Flex>
+            )}
+          </>
         )}
       </div>
 

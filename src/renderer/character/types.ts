@@ -45,6 +45,9 @@ export const CharacterSummarySchema = z.object({
   ),
   updatedAt: z.number(),
   avatarBlobKey: z.string().nullable().default(null),
+  favorited: z.boolean().optional().default(false),
+  createdAt: z.number().optional(),
+  description: z.string().optional(),
 })
 
 export type CharacterSummary = z.infer<typeof CharacterSummarySchema>

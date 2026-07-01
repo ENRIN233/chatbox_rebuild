@@ -1,12 +1,14 @@
-import { Button, Flex, LoadingOverlay, Modal, Paper, SegmentedControl, Stack, Text, Tooltip, Select } from '@mantine/core'
-import { IconBook, IconMessageCircle2Filled, IconPrescription, IconTrash } from '@tabler/icons-react'
+import { Button, Flex, LoadingOverlay, Modal, Paper, SegmentedControl, Stack, Text, Tooltip, Select, ActionIcon } from '@mantine/core'
+import { IconBook, IconMessageCircle2Filled, IconPrescription, IconStar, IconStarFilled, IconTrash } from '@tabler/icons-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getCharacterStore, cleanGalContent, greetingTitle, getPresetStore } from '@/character'
+import { getCharacterStore, cleanGalContent, greetingTitle, getPresetStore, getMessageStyleStore } from '@/character'
+import type { CharacterMessageStyle } from '@/character'
 import { getWorldBookStore } from '@/character/world-book'
 import type { CharacterCard } from '@/character'
 import { ScalableIcon } from '@/components/common/ScalableIcon'
 import { ImageInStorage } from '@/components/Image'
+import { CharacterStyleEditor } from '@/components/character/CharacterStyleEditor'
 
 export interface CharacterDetailModalProps {
   characterId: string | null
@@ -33,6 +35,9 @@ export function CharacterDetailModal({
   const [presets, setPresets] = useState<Array<{ id: string; name: string }>>([])
   const [boundPresetId, setBoundPresetId] = useState<string | null>(null)
   const { t } = useTranslation()
+  const [favorited, setFavorited] = useState(false)
+  const [showStyleEditor, setShowStyleEditor] = useState(false)
+  const [messageStyle, setMessageStyle] = useState<CharacterMessageStyle | null>(null)
 
   const loadCard = useCallback(async () => {
     if (!characterId) {
@@ -49,8 +54,16 @@ export function CharacterDetailModal({
         setError('Character not found. It may have been deleted.')
       }
       setCard(result)
-        // Initialize greeting: prefer first_mes, fallback to first alternate, then empty
-        setSelectedGreeting(result?.first_mes || result?.alternate_greetings?.[0] || '')
+      // Initialize greeting: prefer first_mes, fallback to first alternate, then empty
+      setSelectedGreeting(result?.first_mes || result?.alternate_greetings?.[0] || '')
+      // Load favorite state
+      const favIds = await store.getFavoriteIds()
+      setFavorited(favIds.includes(characterId))
+
+      // Load message style
+      const styleStore = getMessageStyleStore()
+      const style = await styleStore.getStyle(characterId)
+      setMessageStyle(style)
     } catch (err) {
       setError('Failed to load character data.')
     } finally {
@@ -165,6 +178,17 @@ export function CharacterDetailModal({
       return
     }
     onDelete(characterId!)
+  }
+
+  const handleToggleFavorite = async () => {
+    if (!characterId) return
+    try {
+      const store = getCharacterStore()
+      await store.toggleFavorite(characterId)
+      setFavorited((prev) => !prev)
+    } catch (err) {
+      console.warn('[CharacterDetailModal] Failed to toggle favorite:', err)
+    }
   }
 
   return (
@@ -381,16 +405,57 @@ export function CharacterDetailModal({
               />
             </Stack>
 
+            {/* Style Settings */}
+            <Stack gap={4}>
+              <Flex justify="space-between" align="center">
+                <Text fw={600} size="sm" c="chatbox-secondary">
+                  Style
+                </Text>
+                <Button
+                  size="xs"
+                  variant="light"
+                  onClick={() => setShowStyleEditor(!showStyleEditor)}
+                >
+                  {showStyleEditor ? 'Hide Style' : 'Customize Style'}
+                </Button>
+              </Flex>
+              {showStyleEditor && characterId && (
+                <CharacterStyleEditor
+                  characterId={characterId}
+                  style={messageStyle}
+                  onSave={(style) => {
+                    getMessageStyleStore().setStyle(characterId, style)
+                    setMessageStyle(style)
+                  }}
+                  onReset={() => {
+                    getMessageStyleStore().deleteStyle(characterId)
+                    setMessageStyle(null)
+                  }}
+                />
+              )}
+            </Stack>
+
             {/* Actions */}
             <Flex justify="space-between" mt="sm">
-              <Button
-                leftSection={<ScalableIcon icon={IconMessageCircle2Filled} size={18} />}
-                onClick={handleStartChat}
-                color="chatbox-brand"
-                disabled={!selectedGreeting}
-              >
-                Start Chat
-              </Button>
+              <Flex gap="xs">
+                <ActionIcon
+                  variant={favorited ? 'filled' : 'outline'}
+                  color={favorited ? 'yellow' : 'gray'}
+                  size="lg"
+                  onClick={handleToggleFavorite}
+                  title={favorited ? 'Remove from favorites' : 'Add to favorites'}
+                >
+                  {favorited ? <IconStarFilled size={18} /> : <IconStar size={18} />}
+                </ActionIcon>
+                <Button
+                  leftSection={<ScalableIcon icon={IconMessageCircle2Filled} size={18} />}
+                  onClick={handleStartChat}
+                  color="chatbox-brand"
+                  disabled={!selectedGreeting}
+                >
+                  Start Chat
+                </Button>
+              </Flex>
               <Flex gap="xs">
                 {confirmDelete && (
                   <Button variant="outline" onClick={() => setConfirmDelete(false)}>
