@@ -31,7 +31,7 @@ import { trackJkClickEvent } from '@/analytics/jk'
 import { JK_EVENTS, JK_PAGE_NAMES } from '@/analytics/jk-events'
 import Markdown from '@/components/Markdown'
 import ChatUIPanel from '@/components/ChatUIPanel'
-import { cleanGalContent } from '@/character'
+import { cleanGalContent, getMessageStyleStore, mergeCharacterCSS } from '@/character'
 import { GALRenderer, useCharacterCard } from '@/character/gal-renderer'
 import { ImageInStorage } from '@/components/Image'
 import { getExpressionStore } from '@/character'
@@ -117,11 +117,23 @@ const _Message: FC<Props> = (props) => {
   const shouldCleanGal = !!currentSession?.characterId && msg.role === 'assistant'
   const { data: characterCard } = useCharacterCard(shouldCleanGal ? (currentSession?.characterId ?? null) : null)
 
-  // Character CSS injection
+  // Character CSS injection (card CSS + user style overrides)
   const characterCSS = characterCard
     ? ((characterCard as any).extensions?.css as string | undefined)
     : undefined
-  useCharacterCSS(currentSession?.characterId, characterCSS)
+  const styleOverride = useQuery({
+    queryKey: ['message-style', currentSession?.characterId],
+    queryFn: async () => {
+      if (!currentSession?.characterId) return null
+      return getMessageStyleStore().getStyle(currentSession.characterId)
+    },
+    enabled: !!currentSession?.characterId,
+    staleTime: 10 * 60 * 1000,
+  })
+  const mergedCSS = currentSession?.characterId
+    ? mergeCharacterCSS(currentSession.characterId, characterCSS, styleOverride.data)
+    : characterCSS
+  useCharacterCSS(currentSession?.characterId, mergedCSS)
 
   // Expression image loading
   const expressionMapQuery = useQuery({
