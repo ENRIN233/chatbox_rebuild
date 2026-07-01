@@ -219,10 +219,10 @@ describe('getvar', () => {
 
 // ── addvar ──
 describe('addvar', () => {
-  it('appends to existing chat variable (no separator)', async () => {
+  it('appends to existing chat variable with newline separator', async () => {
     getSTVariableStore().setChat('log', 'hello')
     await resolveSTMacros('{{addvar::log::world}}', mockCtx)
-    expect(getSTVariableStore().getChat('log')).toBe('helloworld')
+    expect(getSTVariableStore().getChat('log')).toBe('hello\nworld')
   })
 
   it('sets directly when variable is empty', async () => {

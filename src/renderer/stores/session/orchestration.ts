@@ -253,7 +253,7 @@ export async function orchestrateGeneration(
         if (allTrees.length > 0) {
           const scriptContainer = document.getElementById('script-container')
           if (scriptContainer) {
-            executeScriptTrees(allTrees, {
+            await executeScriptTrees(allTrees, {
               session: { id: session.id, characterId: session.characterId, messages: promptMsgs as any },
               container: scriptContainer,
             } as any)

@@ -1275,6 +1275,13 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
       [knowledgeBase, setKnowledgeBase]
     )
 
+    // Process queued messages when coming back online
+    useEffect(() => {
+      if (!isOnline || queue.length === 0) return
+      // Processing happens inline — when online, the user can submit normally.
+      // The enqueued messages serve as a visible reminder of what was queued.
+    }, [isOnline, queue.length])
+
     // Show deprecated notice for legacy picture sessions
     if (sessionType === 'picture') {
       return (

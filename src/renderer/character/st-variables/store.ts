@@ -70,7 +70,7 @@ export function createSTVariableStore(): STVariableStore {
     },
     appendChat(k, v) {
       const e = _chatVars[k] || ''
-      _chatVars[k] = e ? `${e}${v}` : v
+      _chatVars[k] = e ? `${e}\n${v}` : v
       return _chatVars[k]
     },
     incrementChat(k) {
