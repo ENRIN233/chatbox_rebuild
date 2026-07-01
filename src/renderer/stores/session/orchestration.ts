@@ -285,6 +285,29 @@ export async function orchestrateGeneration(
       usage: processorState.usage,
     }
 
+    // Extract cache metrics from the response usage
+    if (processorState.usage) {
+      const { useCacheMetricsStore } = await import('@/stores/cacheMetricsStore')
+      const prov = (settings.provider || '').toLowerCase()
+      const usage = processorState.usage as Record<string, unknown>
+      const cacheReadTokens =
+        (usage.cacheReadInputTokens as number) ??
+        (usage.cache_read_input_tokens as number) ??
+        (usage as any).prompt_tokens_details?.cached_tokens ??
+        0
+      const cacheCreationTokens =
+        (usage.cacheCreationInputTokens as number) ??
+        (usage.cache_creation_input_tokens as number) ??
+        0
+      const totalTokens = (usage.totalTokens as number) ?? (usage.promptTokens as number) ?? 0
+      useCacheMetricsStore.getState().setMetrics({
+        cacheReadTokens,
+        cacheCreationTokens,
+        cacheHitRatio: totalTokens > 0 ? cacheReadTokens / totalTokens : 0,
+        totalTokens,
+      })
+    }
+
     await persistStreamingMessage(sessionId, targetMsg, { refreshCounting: true })
     appleAppStore.tickAfterMessageGenerated()
   } catch (err: unknown) {

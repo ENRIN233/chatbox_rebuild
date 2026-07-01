@@ -121,6 +121,8 @@ import {
   storeLinkPromise,
 } from './preprocessState'
 import TokenCountMenu from './TokenCountMenu'
+import { useCacheMetricsStore } from '@/stores/cacheMetricsStore'
+import { CacheBadge } from '@/components/common/CacheBadge'
 
 export type InputBoxPayload = {
   constructedMessage: Message
@@ -322,6 +324,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
     const attachments = preConstructedMessage.attachments || []
 
     const { session: currentSession } = useSession(sessionId || null)
+    const cacheMetrics = useCacheMetricsStore((s) => s.lastMetrics)
     const { sessionSettings: currentSessionMergedSettings } = useSessionSettings(sessionId || null)
 
     // Get current messages for token counting - will only recalculate when stable messages actually change
@@ -1788,6 +1791,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                       {formatNumber(totalTokens)}
                       {tokenPercentage !== null && tokenPercentage > 10 && ` (${tokenPercentage}%)`}
                     </Text>
+                    <CacheBadge metrics={cacheMetrics} size="xs" />
                   </Flex>
                 </TokenCountMenu>
 
