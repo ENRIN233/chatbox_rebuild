@@ -216,8 +216,8 @@ async function executeAPIMethod(
     case 'generate': {
       const params = (args[0] as { user_input?: string; overrides?: Record<string, unknown> }) || {}
       // Dispatch a CustomEvent the orchestration pipeline can listen for
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(
+      if (typeof document !== 'undefined') {
+        document.dispatchEvent(
           new CustomEvent('script:generate', {
             detail: { user_input: params.user_input || '', overrides: params.overrides },
           })

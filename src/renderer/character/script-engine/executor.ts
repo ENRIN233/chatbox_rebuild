@@ -36,6 +36,24 @@ export function executeScript(script: Script, ctx: ExecutionContext): HTMLIFrame
   const cleanup = () => {
     window.removeEventListener('message', listener)
   }
+  // Observe container for iframe removal to clean up listener
+  const containerObserver = new MutationObserver(() => {
+    if (!ctx.container.contains(iframe)) {
+      cleanup()
+      containerObserver.disconnect()
+    }
+  })
+  containerObserver.observe(ctx.container, { childList: true, subtree: true })
+
+  // Also add a 60-second timeout safety net
+  const timeoutId = setTimeout(() => {
+    if (ctx.container.contains(iframe)) {
+      iframe.remove()
+    }
+    cleanup()
+    containerObserver.disconnect()
+  }, 60_000)
+
   iframe.addEventListener('load', () => {
     // When iframe loads, attach a MutationObserver to detect output
     try {
@@ -56,7 +74,9 @@ export function executeScript(script: Script, ctx: ExecutionContext): HTMLIFrame
     }
   })
 
-  iframe.addEventListener('beforeunload', cleanup) // approximate — DOMNodeRemoved is better
+  // Cancel timeout on early cleanup
+  iframe.addEventListener('load', () => clearTimeout(timeoutId), { once: true })
+
   ctx.container.appendChild(iframe)
 
   return iframe
