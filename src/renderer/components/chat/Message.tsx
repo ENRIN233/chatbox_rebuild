@@ -736,6 +736,8 @@ const _Message: FC<Props> = (props) => {
           className,
           'w-full'
         )}
+        data-character-id={currentSession?.characterId || undefined}
+        data-role={msg.role}
         sx={{
           paddingBottom: '0.1rem',
           paddingX: '1rem',
@@ -782,6 +784,8 @@ const _Message: FC<Props> = (props) => {
           paddingX: '0.3rem',
         },
       }}
+      data-character-id={currentSession?.characterId || undefined}
+      data-role={msg.role}
     >
       <Grid container wrap="nowrap" spacing={1.5}>
         {(showAvatar ?? true) && (

@@ -118,6 +118,7 @@ import {
 } from './preprocessState'
 import TokenCountMenu from './TokenCountMenu'
 import { TokenUsageBar } from './TokenUsageBar'
+import { ScriptPanel } from '@/components/script/ScriptPanel'
 
 export type InputBoxPayload = {
   constructedMessage: Message
@@ -1266,6 +1267,11 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
         <input className="hidden" {...getInputProps()} />
         <Stack className={cn(widthFull ? 'w-full' : 'max-w-4xl mx-auto')} gap="xs">
           {currentSessionId && <CompactionStatus sessionId={currentSessionId} />}
+          {/* Script execution container (hidden, used by ScriptPanel for iframe sandbox) */}
+          <div id="script-container" style={{ display: 'none' }} />
+          {currentSession?.characterId && (
+            <ScriptPanel />
+          )}
           <Stack
             className={cn(
               'rounded-md bg-chatbox-background-secondary justify-between px-3 py-2',

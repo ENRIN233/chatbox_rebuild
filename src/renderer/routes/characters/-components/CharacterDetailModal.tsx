@@ -411,14 +411,14 @@ export function CharacterDetailModal({
             <Stack gap={4}>
               <Flex justify="space-between" align="center">
                 <Text fw={600} size="sm" c="chatbox-secondary">
-                  Style
+                  {t('Style')}
                 </Text>
                 <Button
                   size="xs"
                   variant="light"
                   onClick={() => setShowStyleEditor(!showStyleEditor)}
                 >
-                  {showStyleEditor ? 'Hide Style' : 'Customize Style'}
+                  {showStyleEditor ? t('Hide Style') : t('Customize Style')}
                 </Button>
               </Flex>
               {showStyleEditor && characterId && (
@@ -448,7 +448,7 @@ export function CharacterDetailModal({
                   variant="light"
                   onClick={() => setShowVoiceSettings(!showVoiceSettings)}
                 >
-                  {showVoiceSettings ? 'Hide Voice' : 'Customize Voice'}
+                  {showVoiceSettings ? t('Hide Voice') : t('Customize Voice')}
                 </Button>
               </Flex>
               {showVoiceSettings && characterId && (
