@@ -325,19 +325,6 @@ export async function orchestrateGeneration(
       }
     }
 
-    // ── Stage 7: Cache Breakpoints (Phase 1) ──
-    if (session.characterId && characterData) {
-      try {
-        const { addCacheBreakpoints } = await import('@shared/models/cache-breakpoints')
-        promptMsgs = addCacheBreakpoints(promptMsgs as any, {
-          cachingDepth: 4,
-          provider: settings.provider || '',
-        }) as unknown as Message[]
-      } catch (err) {
-        console.warn('[Cache] Failed to add breakpoints:', err)
-      }
-    }
-
     let injectedMessages = injectModelSystemPrompt(
       model.modelId,
       promptMsgs,

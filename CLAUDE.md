@@ -107,13 +107,24 @@ src/shared/     → Shared types, provider definitions, constants, OAuth
 - **Phase 3B — World Book** (`world-book/`): 8-phase keyword matching engine (`matcher.ts`), position-based lore injection (`injector.ts` — before/after char defs, at-depth, top/bottom author's note), multi-source resolver with 3 merge strategies, parser with SillyTavern format normalization (array→Record, numeric position/role→string enum, null→undefined), CRUD store with character binding.
 - **Phase 3C — Presets** (`presets/`): SillyTavern Prompt Manager format. Zod schemas, parser, macro replacer ({{char}}, {{user}}, {{scenario}}, {{personality}}, {{model}}, etc.), 10-step prompt assembler (`assembler.ts`), CRUD store with character binding.
 - **Phase 4 — Expression Images + CSS** (`css/`, `expression-store.ts`): Character expression PNG blobs stored in electron-store, `<expression>` tag + keyword heuristic selection, `ExpressionAvatar` component. CSS injection via sanizited `<style>` tags scoped by `data-character-css`.
+- **Phase B P1 — Message Style** (`message-style/`): Per-character bubble styling (colors, font, radius, avatar position) persisted in style store, merged with card CSS via `mergeCharacterCSS()`. `CharacterStyleEditor` component in detail modal for visual configuration.
+- **Phase B P1 — Voice/TTS** (`voice-store.ts`, `useTTS.ts`): Browser Web Speech API TTS per character. `TTSButton` on assistant messages, `CharacterVoiceSettings` panel in detail modal. Voice config persisted per character.
+- **Phase B P2 — World Book Editor** (`components/world-book/`): Full GUI editor with entry CRUD, settings modal, test matching panel, JSON export. Route: `/settings/world-book/:bookId`.
+- **Phase B P3 — Token Counter Bar** (`TokenUsageBar.tsx`): Visual progress bar replacing inline token text, color-coded segments (green/yellow/orange/red), pulse at 90%+.
+- **Phase 3D — ST Variable System** (`st-variables/`): SillyTavern global variable system port. Variable store (`store.ts`) with global (electron-store) and chat (in-memory) scopes. Single-pass macro resolver (`resolver.ts`) handling all ~20 ST macro types: `{{setglobalvar}}`, `{{getglobalvar}}`, `{{random}}`, `{{roll}}`, `{{time}}`, `{{input}}`, `{{// comment}}`, etc. Integrates as Stage 4 of the generation pipeline in `orchestration.ts`. Essential for preset compatibility — enables writing style switching, MVU format toggling, and conditional content injection from presets like 梦鲸思客.
+- **Phase 3E — Preset Prompt Toggle** (`components/presets/PresetPromptToggle.tsx`): UI for enabling/disabling individual prompts within a SillyTavern preset. Integrated into the preset settings page (`routes/settings/presets.tsx`).
+- **XML Content Extractor** (`xml-extractor.ts`): Extracts narrative content from structured XML output (e.g. `<dream_plot>`, `<dream_body>`, custom schemas). Converts metadata sections to collapsible `<details>` HTML. Strips thinking/reasoning/internal tags. Integrated into `GALRenderer` pipeline.
 
 **Orchestration Pipeline** (`src/renderer/stores/session/orchestration.ts`): The generation pipeline stages in order:
-1. Character context injection (Phase 0)
+1. Character context injection via `buildCharacterContext()` (Phase 0)
 2. World Info injection via `matchWorldEntries` + `injectWorldInfo` (Phase 3B)
-3. Preset formatting via `assemblePresetMessages` (Phase 3C)
-4. Script execution via `executeScriptTrees` (Phase 3A)
-5. LLM call
+3. Chat UI state injection (eavesdropping toggles)
+4. Preset formatting via `assemblePresetMessages` (Phase 3C) — resolves `{{char}}`, `{{user}}`, `{{scenario}}`, `{{chatHistory}}`, etc.
+5. Script execution via `executeScriptTrees` (Phase 3A)
+6. **ST Macro Resolution** via `resolveSTMacrosInMessages()` (Phase 3D) — resolves remaining `{{setglobalvar}}`, `{{getglobalvar}}`, `{{random}}`, `{{roll}}`, `{{time}}`, `{{input}}`, `{{//}}` etc. Runs after all other assembly so side-effect macros see the final context.
+7. Cache breakpoint placement via `addCacheBreakpoints()` (for Anthropic/Bedrock)
+8. System prompt injection + convert-to-model-format
+9. LLM call
 All stages wrapped in try/catch — failure in any stage doesn't block generation.
 
 **Adapters** (`src/renderer/adapters/` + `src/main/adapters/`): Platform-specific abstraction layer for Sentry error tracking and other cross-cutting concerns that differ between Electron and web/mobile environments.
@@ -211,3 +222,29 @@ Multi-layered error handling documented in `ERROR_HANDLING.md`:
 - Provider model fetching uses TanStack Query for caching and deduplication
 - Settings store at `stores/settingsStore.ts` with typed settings schema in `shared/types/settings.ts`
 - Path aliases: `@/` → `src/renderer`, `src/` → `src/`, `@shared/` → `src/shared`
+
+### Stream Options & Cache Metrics
+
+**Stream MUST include usage for token/cache tracking.** When calling OpenAI-compatible APIs in streaming mode, `stream_options: { include_usage: true }` must be in the request body — otherwise the API silently omits the `usage` object from the final chunk, making cache hit tracking and token accounting impossible. This is set globally in `abstract-ai-sdk.ts` via `providerOptions.openai.streamOptions`.
+
+**Cache metrics extraction** (`stores/cacheMetricsStore.ts`, `components/common/CacheBadge.tsx`): After each LLM response, `orchestration.ts` extracts `cacheReadInputTokens` and `cacheCreationTokens` from `processorState.usage` and stores them in `useCacheMetricsStore`. The `CacheBadge` component displays `🔥 X% cached` in the InputBox. Supported providers:
+- Anthropic: `usage.cache_read_input_tokens`
+- OpenAI: `usage.prompt_tokens_details.cached_tokens`
+- DeepSeek: `usage.prompt_cache_hit_tokens`
+
+**Cache breakpoint placement** (`shared/models/cache-breakpoints.ts`): Anthropic explicit caching via `cache_control: { type: 'ephemeral' }` must be applied AFTER all context assembly (World Book, Presets, Character Context) and BEFORE `convertToModelMessages()`. Uses `cachingDepth` (default: 4) to control how many recent messages are excluded from the cache prefix. World Book `at_depth` entries with depth < `cachingDepth` will invalidate the cache prefix.
+
+### Offline Support
+
+`stores/networkStore.ts` (Zustand) tracks `navigator.onLine` state via `online`/`offline` events. Hook `useNetworkStatus()` provides `{ isOnline }`. The `OfflineBanner` component (sticky yellow alert) renders globally in `__root.tsx`. `messageQueueStore.ts` persists pending messages via Zustand `persist` middleware — when offline, `InputBox` enqueues messages instead of sending, and auto-replays the queue on reconnect via `useEffect` watching `isOnline` transitions. In `orchestration.ts`, `TypeError: Failed to fetch` is caught and converted to a user-friendly offline error message displayed in `MessageErrTips.tsx`.
+
+### Multi-Provider Prompt Caching (Important Patterns)
+
+| Provider | Cache Type | Implementation | Notes |
+|----------|-----------|---------------|-------|
+| Anthropic Claude | Explicit `cache_control` | `addAnthropicBreakpoints()` in `cache-breakpoints.ts` | 3 breakpoints max, 5min TTL, 90% discount |
+| OpenAI | Automatic prefix | No code needed — optimize message ordering | 50% discount, auto-detected |
+| Google Gemini | Separate `CachedContent` resource | Not yet implemented (Phase 2) | Requires explicit API lifecycle |
+| DeepSeek / Ollama / Local | None | — | No caching support |
+
+**World Book/Preset cache interaction:** `at_depth` entries with depth < `cachingDepth` will invalidate the cache prefix. UI shows warnings when this condition is detected.
