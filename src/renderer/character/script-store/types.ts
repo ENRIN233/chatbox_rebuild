@@ -57,15 +57,19 @@ export function flattenScriptTree(tree: ScriptTree): Script[] {
 
 export const SCRIPT_STORAGE_KEY = 'script_trees'
 
+export type StorageTarget = 'global' | 'character' | 'preset'
+
 export interface ScriptStoreData {
   global: ScriptTree[]
+  character: Record<string, ScriptTree[]>
+  preset: Record<string, ScriptTree[]>
 }
 
 export interface ScriptStore {
-  list(target: 'global'): Promise<ScriptTree[]>
-  get(target: 'global', id: string): Promise<ScriptTree | null>
-  create(target: 'global', tree: ScriptTree): Promise<string>
-  update(target: 'global', id: string, tree: Partial<ScriptTree>): Promise<void>
-  delete(target: 'global', id: string): Promise<void>
+  list(target: StorageTarget, bindId?: string): Promise<ScriptTree[]>
+  get(target: StorageTarget, id: string, bindId?: string): Promise<ScriptTree | null>
+  create(target: StorageTarget, tree: ScriptTree, bindId?: string): Promise<string>
+  update(target: StorageTarget, id: string, tree: Partial<ScriptTree>, bindId?: string): Promise<void>
+  delete(target: StorageTarget, id: string, bindId?: string): Promise<void>
   importFromJSON(json: string): Promise<ScriptTree[]>
 }

@@ -1,13 +1,30 @@
 import { v4 as uuidv4 } from 'uuid'
 import storage from '@/storage'
 import { SCRIPT_STORAGE_KEY } from './types'
-import type { ScriptStore, ScriptStoreData, ScriptTree } from './types'
+import type { ScriptStore, ScriptStoreData, ScriptTree, StorageTarget } from './types'
+
+function resolveList(
+  data: ScriptStoreData,
+  target: StorageTarget,
+  bindId?: string,
+): ScriptTree[] {
+  if (target === 'global') return data.global
+  if (bindId) {
+    const map = target === 'character' ? data.character : data.preset
+    return map[bindId] || []
+  }
+  return []
+}
 
 export function createScriptStore(): ScriptStore {
   const dataKey = SCRIPT_STORAGE_KEY
 
   async function getData(): Promise<ScriptStoreData> {
-    return storage.getItem<ScriptStoreData>(dataKey, { global: [] })
+    return storage.getItem<ScriptStoreData>(dataKey, {
+      global: [],
+      character: {},
+      preset: {},
+    })
   }
 
   async function saveData(data: ScriptStoreData): Promise<void> {
@@ -15,35 +32,70 @@ export function createScriptStore(): ScriptStore {
   }
 
   return {
-    async list(target: 'global'): Promise<ScriptTree[]> {
+    async list(target: StorageTarget, bindId?: string): Promise<ScriptTree[]> {
       const data = await getData()
-      return [...data.global]
+      return [...resolveList(data, target, bindId)]
     },
 
-    async get(target: 'global', id: string): Promise<ScriptTree | null> {
+    async get(target: StorageTarget, id: string, bindId?: string): Promise<ScriptTree | null> {
       const data = await getData()
-      return data.global.find((t) => t.id === id) || null
+      const list = resolveList(data, target, bindId)
+      return list.find((t) => t.id === id) || null
     },
 
-    async create(target: 'global', tree: ScriptTree): Promise<string> {
+    async create(target: StorageTarget, tree: ScriptTree, bindId?: string): Promise<string> {
       const id = tree.id || uuidv4()
       const data = await getData()
-      data.global.push({ ...tree, id })
+      const list = resolveList(data, target, bindId)
+      list.push({ ...tree, id })
+
+      if (target === 'global') {
+        data.global = list
+      } else if (target === 'character') {
+        if (bindId) {
+          data.character[bindId] = list
+        }
+      } else if (target === 'preset') {
+        if (bindId) {
+          data.preset[bindId] = list
+        }
+      }
+
       await saveData(data)
       return id
     },
 
-    async update(target: 'global', id: string, tree: Partial<ScriptTree>): Promise<void> {
+    async update(target: StorageTarget, id: string, tree: Partial<ScriptTree>, bindId?: string): Promise<void> {
       const data = await getData()
-      const idx = data.global.findIndex((t) => t.id === id)
-      if (idx === -1) throw new Error(`ScriptTree ${id} not found`)
-      data.global[idx] = { ...data.global[idx], ...tree, id } as ScriptTree
+      const list = resolveList(data, target, bindId)
+      const idx = list.findIndex((t) => t.id === id)
+      if (idx === -1) throw new Error(`ScriptTree ${id} not found in ${target}`)
+      list[idx] = { ...list[idx], ...tree, id } as ScriptTree
+
+      if (target === 'global') {
+        data.global = list
+      } else if (target === 'character' && bindId) {
+        data.character[bindId] = list
+      } else if (target === 'preset' && bindId) {
+        data.preset[bindId] = list
+      }
+
       await saveData(data)
     },
 
-    async delete(target: 'global', id: string): Promise<void> {
+    async delete(target: StorageTarget, id: string, bindId?: string): Promise<void> {
       const data = await getData()
-      data.global = data.global.filter((t) => t.id !== id)
+      const list = resolveList(data, target, bindId)
+      const filtered = list.filter((t) => t.id !== id)
+
+      if (target === 'global') {
+        data.global = filtered
+      } else if (target === 'character' && bindId) {
+        data.character[bindId] = filtered
+      } else if (target === 'preset' && bindId) {
+        data.preset[bindId] = filtered
+      }
+
       await saveData(data)
     },
 
