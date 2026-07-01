@@ -221,6 +221,19 @@ export default abstract class AbstractAISDKModel implements ModelInterface {
     let baseModel = this.getChatModel(options)
     const callSettings = this.getCallSettings(options)
 
+    // ⚠ CRITICAL: Ensure streaming includes usage for cache metrics
+    // Without stream_options: { include_usage: true }, OpenAI-compatible
+    // APIs do NOT return usage in the final stream chunk, making
+    // cache hit tracking and token accounting impossible.
+    const providerOptions = {
+      ...callSettings.providerOptions,
+      openai: {
+        ...(callSettings.providerOptions?.openai as Record<string, unknown> | undefined),
+        streamOptions: { include_usage: true },
+      },
+    }
+    const enhancedCallSettings = { ...callSettings, providerOptions }
+
     if (this.options.stream === false) {
       baseModel = wrapLanguageModel({
         model: baseModel,
@@ -282,8 +295,7 @@ export default abstract class AbstractAISDKModel implements ModelInterface {
       stopWhen: stepCountIs(options.maxSteps || Number.MAX_SAFE_INTEGER),
       tools: options.tools as T | undefined,
       abortSignal: options.signal,
-      ...callSettings,
-      // Billable POST retries are handled explicitly by the `ai-retry` wrapper above
+      ...enhancedCallSettings,
       // (covers 5xx and 429, which are safe because upstream hasn't processed the request).
       // AI SDK's default retry (2x) would also fire on arbitrary network errors, which
       // could double-charge if the server processed the request before the connection died.
@@ -688,13 +700,23 @@ export default abstract class AbstractAISDKModel implements ModelInterface {
     options: CallChatCompletionOptions<T>,
     callSettings: CallSettings
   ): Promise<StreamTextResult> {
+    // Include usage data for cache metrics
+    const providerOptions = {
+      ...callSettings.providerOptions,
+      openai: {
+        ...(callSettings.providerOptions?.openai as Record<string, unknown> | undefined),
+        streamOptions: { include_usage: true },
+      },
+    }
+    const enhancedSettings = { ...callSettings, providerOptions }
+
     const result = streamText({
       model,
       messages: coreMessages,
       stopWhen: stepCountIs(options.maxSteps || Number.MAX_SAFE_INTEGER),
       tools: options.tools,
       abortSignal: options.signal,
-      ...callSettings,
+      ...enhancedSettings,
       // Billable POST retries are handled explicitly by the `ai-retry` wrapper in
       // _callChatCompletion (covers 5xx and 429, which are safe because upstream
       // hasn't processed the request). AI SDK's default retry (2x) would fire on
