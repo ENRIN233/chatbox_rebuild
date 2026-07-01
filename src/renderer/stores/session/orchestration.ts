@@ -1,4 +1,6 @@
 import { buildContext } from '@shared/context'
+import { buildCharacterContext, estimateCharacterOverhead, CHARACTER_OVERHEAD_SAFETY_MARGIN, getCharacterStore } from '@/character'
+import type { CharacterCard } from '@/character'
 import { ChatboxAIAPIError, OCRError } from '@shared/models/errors'
 import type { ChatStreamOptions, ModelStreamPart } from '@shared/models/types'
 import { type Message, type MessageContentParts, ModelProviderEnum } from '@shared/types'
@@ -142,6 +144,62 @@ export async function orchestrateGeneration(
       maxContextMessageCount: settings.maxContextMessageCount,
     })
 
+    // ── Character context injection (Phase 0) ──
+    let characterData: CharacterCard | undefined
+    if (session.characterId) {
+      try {
+        const char = await getCharacterStore().get(session.characterId)
+        if (char) {
+          characterData = char
+          const overheadTokens = estimateCharacterOverhead(char)
+          const DEFAULT_CONTEXT_WINDOW = 128_000
+          const maxOutput = settings.maxTokens ?? 4096
+          const historyBudget = Math.max(
+            1000,
+            DEFAULT_CONTEXT_WINDOW - maxOutput - overheadTokens - CHARACTER_OVERHEAD_SAFETY_MARGIN,
+          )
+          const estimatedMessageCount = Math.max(1, Math.floor(historyBudget / 500))
+          if (estimatedMessageCount < messagesForPrompt.length) {
+            promptMsgs = await buildContext(messagesForPrompt, {
+              attachmentResolver,
+              compactionPoints: session.compactionPoints,
+              modelSupportToolUseForFile: model.isSupportToolUse('read-file'),
+              maxContextMessageCount: estimatedMessageCount,
+            })
+          }
+        }
+      } catch (err) {
+        console.warn('[Character] Failed to load character context:', err)
+      }
+    }
+
+    // ── Build 6-layer character context ──
+    if (characterData) {
+      promptMsgs = buildCharacterContext(promptMsgs, characterData, {
+        userName: 'User',
+      })
+    }
+
+    // Inject chat UI toggle instructions (e.g. eavesdropping) into context
+    if ((session as any).chatUIState && Object.keys((session as any).chatUIState).length > 0) {
+      const injectionLines: string[] = []
+      if ((session as any).chatUIState.eavesdropping) {
+        injectionLines.push(
+          '【系统通知】「偷听心声」已开启。请在回复中穿插NPC的内心独白、隐藏想法和真实感受，' +
+          '以明显区别于外部描写的格式呈现。',
+        )
+      }
+      if (injectionLines.length > 0) {
+        const injectionText = injectionLines.join('\n')
+        promptMsgs.unshift({
+          id: `chat-ui-injection-${Date.now()}`,
+          role: 'system',
+          contentParts: [{ type: 'text', text: injectionText }],
+          timestamp: Date.now(),
+        } as Message)
+      }
+    }
+
     const infoParts: MessageContentParts = []
 
     if (
@@ -186,8 +244,6 @@ export async function orchestrateGeneration(
         const { resolveSTMacrosInMessages, getSTVariableStore } = await import(
           '@/character/st-variables'
         )
-        const { getCharacterStore } = await import('@/character')
-        const characterData = session.characterId ? await getCharacterStore().get(session.characterId) : undefined
         const globalVars = await getSTVariableStore().getAllGlobal()
         const lastUserMsg = messagesForPrompt
           .slice()
