@@ -174,7 +174,10 @@ export async function orchestrateGeneration(
     }
 
     // ── Build 6-layer character context ──
-    if (characterData) {
+    // SKIP when a preset is active — the preset assembler handles character
+    // definition internally (step 3: description + personality + scenario).
+    // Running both would duplicate character context, confusing the model.
+    if (characterData && !(session as any).presetId) {
       promptMsgs = buildCharacterContext(promptMsgs, characterData, {
         userName: 'User',
       })
