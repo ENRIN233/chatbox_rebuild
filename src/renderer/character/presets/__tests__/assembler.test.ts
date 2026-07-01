@@ -12,6 +12,8 @@ const baseChar: any = {
   first_mes: 'Greetings!',
 }
 
+const getText = (msg: any): string => msg.contentParts?.[0]?.text || ''
+
 const baseCtx = (overrides?: Partial<AssemblerContext>): AssemblerContext => ({
   char: baseChar,
   userName: 'User',
@@ -26,18 +28,18 @@ const baseCtx = (overrides?: Partial<AssemblerContext>): AssemblerContext => ({
 
 describe('assemblePresetMessages', () => {
   it('includes main_prompt as first system message', () => {
-    const preset: PresetData = { name: 'Test', main_prompt: 'You are {{char}}' } as PresetData
+    const preset: PresetData = { name: 'Test', main_prompt: 'You are {{char}}' } as any
     const result = assemblePresetMessages(preset, baseCtx())
     expect(result[0].role).toBe('system')
-    expect(result[0].contentParts[0].text).toContain('You are TestChar')
+    expect(getText(result[0])).toContain('You are TestChar')
   })
 
   it('injects worldInfoBefore after main_prompt', () => {
-    const preset: PresetData = { name: 'Test', main_prompt: 'Be helpful' } as PresetData
+    const preset: PresetData = { name: 'Test', main_prompt: 'Be helpful' } as any
     const ctx = baseCtx({ worldInfoBefore: '[World: forest]' })
     const result = assemblePresetMessages(preset, ctx)
     // main_prompt → [0], worldInfoBefore → [1]
-    expect(result[1].contentParts[0].text).toBe('[World: forest]')
+    expect(getText(result[1])).toBe('[World: forest]')
   })
 
   it('injects world info using format template {0}', () => {
@@ -45,32 +47,32 @@ describe('assemblePresetMessages', () => {
       name: 'Test',
       main_prompt: 'Be helpful',
       format_templates: { world_info: '---\n{0}\n---', scenario: '', personality: '' },
-    } as PresetData
+    } as any
     const ctx = baseCtx({ worldInfoBefore: 'Forest lore' })
     const result = assemblePresetMessages(preset, ctx)
-    expect(result[1].contentParts[0].text).toBe('---\nForest lore\n---')
+    expect(getText(result[1])).toBe('---\nForest lore\n---')
   })
 
   it('includes character definition block', () => {
-    const preset: PresetData = { name: 'Test', main_prompt: 'Be helpful' } as PresetData
+    const preset: PresetData = { name: 'Test', main_prompt: 'Be helpful' } as any
     const result = assemblePresetMessages(preset, baseCtx())
-    const charDefMsg = result.find(m => m.contentParts[0].text?.includes('[Character]'))
+    const charDefMsg = result.find(m => getText(m).includes('[Character]'))
     expect(charDefMsg).toBeDefined()
-    expect(charDefMsg!.contentParts[0].text).toContain('A test character.')
+    expect(getText(charDefMsg!)).toContain('A test character.')
   })
 
   it('includes auxiliary_prompt', () => {
-    const preset: PresetData = { name: 'Test', main_prompt: 'Main', auxiliary_prompt: 'Aux: {{user}}' } as PresetData
+    const preset: PresetData = { name: 'Test', main_prompt: 'Main', auxiliary_prompt: 'Aux: {{user}}' } as any
     const result = assemblePresetMessages(preset, baseCtx())
-    const aux = result.find(m => m.contentParts[0].text?.startsWith('Aux:'))
+    const aux = result.find(m => getText(m).startsWith('Aux:'))
     expect(aux).toBeDefined()
-    expect(aux!.contentParts[0].text).toContain('User')
+    expect(getText(aux!)).toContain('User')
   })
 
   it('includes dialogue examples', () => {
-    const preset: PresetData = { name: 'Test', main_prompt: 'Main' } as PresetData
+    const preset: PresetData = { name: 'Test', main_prompt: 'Main' } as any
     const result = assemblePresetMessages(preset, baseCtx())
-    const examples = result.find(m => m.contentParts[0].text?.includes('[Dialogue Examples]'))
+    const examples = result.find(m => getText(m).includes('[Dialogue Examples]'))
     expect(examples).toBeDefined()
   })
 
@@ -84,10 +86,10 @@ describe('assemblePresetMessages', () => {
       ],
     }
     const result = assemblePresetMessages(preset, baseCtx())
-    const rel = result.filter(m => m.contentParts[0].text === 'First' || m.contentParts[0].text === 'Second')
+    const rel = result.filter(m => getText(m) === 'First' || getText(m) === 'Second')
     expect(rel).toHaveLength(2)
-    expect(rel[0].contentParts[0].text).toBe('First')
-    expect(rel[1].contentParts[0].text).toBe('Second')
+    expect(getText(rel[0])).toBe('First')
+    expect(getText(rel[1])).toBe('Second')
   })
 
   it('injects in_chat prompts at depth in chat history', () => {
@@ -101,7 +103,7 @@ describe('assemblePresetMessages', () => {
     const ctx = baseCtx({})
     const result = assemblePresetMessages(preset, ctx)
     // Should have in-chat prompt inserted at end of history (depth 0)
-    const inChat = result.find(m => m.contentParts[0].text === 'In-chat lore')
+    const inChat = result.find(m => getText(m) === 'In-chat lore')
     expect(inChat).toBeDefined()
   })
 
@@ -110,11 +112,11 @@ describe('assemblePresetMessages', () => {
       name: 'Test',
       main_prompt: 'Main',
       post_history_instructions: 'Always respond in character.',
-    } as PresetData
+    } as any
     const result = assemblePresetMessages(preset, baseCtx())
     const last = result[result.length - 1]
     expect(last.role).toBe('system')
-    expect(last.contentParts[0].text).toBe('Always respond in character.')
+    expect(getText(last)).toBe('Always respond in character.')
   })
 
   it('includes new_chat_marker when set', () => {
@@ -122,9 +124,9 @@ describe('assemblePresetMessages', () => {
       name: 'Test',
       main_prompt: 'Main',
       new_chat_marker: '[New Chat]',
-    } as PresetData
+    } as any
     const result = assemblePresetMessages(preset, baseCtx())
-    const marker = result.find(m => m.contentParts[0].text === '[New Chat]')
+    const marker = result.find(m => getText(m) === '[New Chat]')
     expect(marker).toBeDefined()
   })
 
@@ -133,11 +135,11 @@ describe('assemblePresetMessages', () => {
       name: 'Test',
       main_prompt: '{{char}} helps {{user}}.',
       post_history_instructions: '{{char}} is kind.',
-    } as PresetData
+    } as any
     const result = assemblePresetMessages(preset, baseCtx())
-    expect(result[0].contentParts[0].text).toBe('TestChar helps User.')
+    expect(getText(result[0])).toBe('TestChar helps User.')
     const last = result[result.length - 1]
-    expect(last.contentParts[0].text).toBe('TestChar is kind.')
+    expect(getText(last)).toBe('TestChar is kind.')
   })
 
   it('skips disabled prompts', () => {
@@ -149,7 +151,7 @@ describe('assemblePresetMessages', () => {
       ],
     }
     const result = assemblePresetMessages(preset, baseCtx())
-    const hidden = result.find(m => m.contentParts[0].text === 'Should not appear')
+    const hidden = result.find(m => getText(m) === 'Should not appear')
     expect(hidden).toBeUndefined()
   })
 })

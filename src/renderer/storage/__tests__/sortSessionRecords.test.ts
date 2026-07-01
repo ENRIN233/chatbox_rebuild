@@ -123,7 +123,7 @@ describe('reorder algorithm (fractional indexing)', () => {
   })
 
   it('precision after 50 reorders between adjacent items', () => {
-    let low = 1000
+    const low = 1000
     let high = 2000
     for (let i = 0; i < 50; i++) {
       const mid = (low + high) / 2

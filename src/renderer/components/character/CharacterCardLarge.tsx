@@ -8,6 +8,7 @@ import {
   Text,
 } from '@mantine/core'
 import { IconStar, IconStarFilled } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
 import type { CharacterSummary } from '@/character'
 import { ImageInStorage } from '@/components/Image'
 
@@ -34,8 +35,9 @@ export function CharacterCardLarge({
   onToggleFavorite,
   onTagClick,
 }: CharacterCardLargeProps) {
+  const { t } = useTranslation()
   const tags = character.tags
-    ? character.tags.split(',').map((t) => t.trim()).filter(Boolean)
+    ? character.tags.split(',').map((_t) => _t.trim()).filter(Boolean)
     : []
 
   return (
@@ -166,7 +168,7 @@ export function CharacterCardLarge({
           )}
           {character.createdAt && (
             <Text size="xs" c="chatbox-tertiary">
-              Created: {new Date(character.createdAt).toLocaleDateString()}
+              {t('Created: ')}{new Date(character.createdAt).toLocaleDateString()}
             </Text>
           )}
         </Stack>

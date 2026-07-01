@@ -7,7 +7,16 @@ import { CharacterGalleryToolbar } from '../CharacterGalleryToolbar'
 // Mock i18next (the toolbar doesn't use it directly, but select components might)
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string, params?: Record<string, unknown>) => {
+      if (params) {
+        let result = key
+        for (const [k, v] of Object.entries(params)) {
+          result = result.replace(`{{${k}}}`, String(v))
+        }
+        return result
+      }
+      return key
+    },
   }),
 }))
 

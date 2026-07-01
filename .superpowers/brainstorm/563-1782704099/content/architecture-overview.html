@@ -1,0 +1,102 @@
+<h2>🏗️ Chatbox 酒馆化 — 架构总览</h2>
+<p class="subtitle">四步方案在现有代码库上的映射关系</p>
+
+<div class="section">
+  <h3>现有 Chatbox 数据流（简化）</h3>
+  <pre style="font-size:0.75rem;line-height:1.5;background:rgba(255,255,255,0.05);padding:12px;border-radius:8px;overflow-x:auto;">
+Input ──► InputBox ──► submitNewUserMessage()
+                                    │
+                                    ▼
+                          orchestrateGeneration()
+                                    │
+                    ┌───────────────────┐
+                    │  buildContext()    │ ← 过滤/压缩/附件注入
+                    │                   │
+                    │  injectSystemMsg() │ ← 模型信息/日期
+                    │                   │
+                    │ convertToMsgs()   │ ← 转 SDK 格式
+                    └────────┬──────────┘
+                             ▼
+                    model.chatStream() ──► API
+                             │
+                             ▼
+                    processStreamChunk()
+                             │
+                             ▼
+                    Message.tsx (渲染)
+  </pre>
+</div>
+
+<div class="section">
+  <h3>改造后的数据流（新增/改动标红）</h3>
+  <pre style="font-size:0.75rem;line-height:1.5;background:rgba(255,255,255,0.05);padding:12px;border-radius:8px;border-left:3px solid #ef4444;overflow-x:auto;">
+Input ──► InputBox ──► submitNewUserMessage()
+             │                      │
+             │  🔴 角色卡导入       │
+             ▼                      ▼
+    Character Library ◄── PNG/JSON parser
+             │
+             ├──► buildContext()
+             │          │
+             │     ┌─────▼─────┐
+             │     │ 🔴 World  │ ← 关键词扫描
+             │     │ Info Scan │    注入 lore 条目
+             │     └─────┬─────┘
+             │           ▼
+             │     ┌─────▼─────┐
+             │     │ 🔴 System │ ← char.description +
+             │     │ Builder   │     personality + scenario
+             │     └─────┬─────┘
+             │           ▼
+             │     ┌─────▼─────┐
+             │     │ 🔴 Depth  │ ← post_history_instructions
+             │     │ Inject    │     越狱指令
+             │     └─────┬─────┘
+             │           ▼
+             │     injectSystemMsg()
+             │     convertToMsgs()
+             │           ▼
+             │    model.chatStream() ──► API
+             │           │
+             │           ▼
+             │    processStreamChunk()
+             │           │
+             │      ┌────▼────┐
+             │      │ 🔴 Regex│ ← 文本后处理
+             │      │ Scripts │    *动作* → 斜体
+             │      └────┬────┘
+             │           ▼
+             │     Message.tsx ──► 🔴 角色头像
+             │                      🔴 JSON 面板渲染
+  </pre>
+</div>
+
+<div class="section">
+  <h3>新增模块</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.85rem;">
+    <div style="background:rgba(239,68,68,0.1);padding:8px;border-radius:6px;">
+      <strong>🔴 Character Library</strong><br>
+      独立角色卡管理，跨 Session 复用
+    </div>
+    <div style="background:rgba(239,68,68,0.1);padding:8px;border-radius:6px;">
+      <strong>🔴 PNG Parser</strong><br>
+      读取 tEXt 块 → Base64 JSON → V2 字段
+    </div>
+    <div style="background:rgba(239,68,68,0.1);padding:8px;border-radius:6px;">
+      <strong>🔴 Prompt Builder</strong><br>
+      CharacterContextBuilder 层
+    </div>
+    <div style="background:rgba(239,68,68,0.1);padding:8px;border-radius:6px;">
+      <strong>🔴 Lorebook Engine</strong><br>
+      关键词/正则扫描 + 动态注入
+    </div>
+    <div style="background:rgba(239,68,68,0.1);padding:8px;border-radius:6px;">
+      <strong>🔴 Regex Scripts</strong><br>
+      可配置的文本后处理规则
+    </div>
+    <div style="background:rgba(239,68,68,0.1);padding:8px;border-radius:6px;">
+      <strong>🔴 JSON Renderer</strong><br>
+      消息中的结构化数据显示
+    </div>
+  </div>
+</div>

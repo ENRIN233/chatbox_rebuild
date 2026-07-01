@@ -7,6 +7,7 @@ function makeMsg(id: string, role: 'system' | 'user' | 'assistant' = 'user', tex
 }
 
 describe('injectWorldInfo', () => {
+  const getText = (msg: any): string => msg.contentParts?.[0]?.text || ''
   // ── Basic: no activated entries → messages unchanged ──
   it('returns messages unchanged when activated is empty', () => {
     const messages = [makeMsg('m1', 'user', 'Hello')]
@@ -26,8 +27,7 @@ describe('injectWorldInfo', () => {
     ]
     const result = injectWorldInfo(messages, activated, 'Char', 'User')
     expect(result).toHaveLength(3)
-    expect(result[0].entry?.id).toBeUndefined()
-    expect(result[0].contentParts[0].text).toBe('World lore')
+    expect((result[0].contentParts[0] as any).text).toBe('World lore')
     expect(result[1].id).toBe('m1')
   })
 

@@ -1,0 +1,104 @@
+<h2>🔧 PNG/JSON 解析引擎</h2>
+<p class="subtitle">从图片/JSON 中提取 V2 角色数据</p>
+
+<div class="section">
+  <h3>PNG 结构</h3>
+  <pre style="font-size:0.7rem;line-height:1.4;background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;overflow-x:auto;">
+┌──────────────────────────────┐
+│ PNG Signature (8 bytes)      │
+├──────────────────────────────┤
+│ IHDR (image header)          │
+├──────────────────────────────┤
+│ tEXt chunk "chara"           │ ← 📌 这里藏了角色数据
+│   keyword: "chara"           │
+│   text: base64(JSON)         │
+├──────────────────────────────┤
+│ IDAT (image data)            │ ← 这就是角色头像图
+├──────────────────────────────┤
+│ IEND                         │
+└──────────────────────────────┘
+  </pre>
+</div>
+
+<div class="mockup" style="margin-bottom:16px;">
+  <div class="mockup-header">PNG Parser — 解析流程</div>
+  <pre style="font-size:0.75rem;line-height:1.5;text-align:left;padding:8px;background:rgba(0,0,0,0.2);border-radius:4px;overflow-x:auto;">
+async function parseCharacterCard(file: File): Promise&lt;ParseResult&gt; {
+  // 1. 读文件头判断类型
+  const header = await readFirstBytes(file, 4)
+
+  if (isPNG(header)) {
+    // 2a. PNG 路径
+    const buffer = await file.arrayBuffer()
+    const rawPNG = new Uint8Array(buffer)
+
+    // 3. 提取各数据块
+    const chunks = extractPNGChunks(rawPNG)
+
+    // 4. 找 tEXt 中的 "chara" 块
+    const charaData = findCharaChunk(chunks)
+    if (!charaData) throw new Error("不是有效的酒馆角色卡")
+
+    // 5. Base64 → JSON → 解析 V2
+    const json = base64Decode(charaData.text)
+    const card = parseCharacterV2(json)
+
+    // 6. 返回角色数据 + 原始图片
+    return { card, avatarBlob: new Blob([rawPNG], { type: 'image/png' }) }
+  }
+
+  if (isJSON(header)) {
+    // 2b. JSON 路径
+    const text = await file.text()
+    const json = JSON.parse(text)
+    const card = parseCharacterV2(json)
+    return { card, avatarBlob: null }
+  }
+
+  throw new Error("不支持的文件格式，仅支持 .png 和 .json")
+}
+  </pre>
+</div>
+
+<div class="section">
+  <h3>V1 ↔ V2 兼容处理</h3>
+  <div style="background:rgba(255,183,0,0.1);padding:8px;border-radius:8px;">
+    <strong>⚠️ 需要处理的格式变体</strong>
+    <ul style="font-size:0.8rem;margin-top:4px;">
+      <li><strong>V2 标准</strong>: <code>{"chara": {"name": "...", "description": "...", ...}, "spec": "chara_card_v2", ...}</code></li>
+      <li><strong>V1 老格式</strong>: <code>{"name": "...", "description": "...", ...}</code> (没有外层 chara 包装)</li>
+      <li><strong>V2 增强版</strong>: 有 <code>spec</code> 字段且版本 ≥ "chara_card_v2"</li>
+      <li><strong>LiblibAI 等国内平台变体</strong>: 可能在字段名或编码上略有差异</li>
+    </ul>
+  </div>
+</div>
+
+<div class="section">
+  <h3>依赖选择</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.8rem;">
+    <div style="background:rgba(59,130,246,0.1);padding:8px;border-radius:6px;">
+      <strong>📦 png-chunk-text</strong><br>
+      ✅ 极致轻量 (200 bytes gzipped)<br>
+      ✅ 只读 tEXt，够用了<br>
+      ❌ 不支持 iTXt (极少用)
+    </div>
+    <div style="background:rgba(59,130,246,0.1);padding:8px;border-radius:6px;">
+      <strong>📦 pngjs + 手写 chunk 解析</strong><br>
+      ✅ 最灵活，完整 PNG 控制<br>
+      ✅ 可以复用 <code>pngjs</code> 处理头像缩放<br>
+      ❌ 略复杂，但值得优先考虑
+    </div>
+  </div>
+  <p style="margin-top:8px;font-size:0.8rem;background:rgba(34,197,94,0.1);padding:8px;border-radius:6px;">
+    <strong>推荐方案</strong>: 使用 <strong>pngjs</strong>（Chatbox 可能已引入？检查依赖）+ 手写 tEXt chunk 解析，
+    这样可以同时拿到头像数据而无需额外依赖。
+  </p>
+</div>
+
+<div style="margin-top:16px;padding:12px;background:rgba(34,197,94,0.1);border-radius:8px;">
+<strong>✅ 设计要点</strong><br>
+• 纯函数设计，可测试性优先<br>
+• 解析器只负责提取数据，不负责存储 — 调用方决定存哪里<br>
+• 严格的错误处理：不是角色卡 → 抛出明确错误，UI 层可展示<br>
+• 导入流程：用户拖拽/选择 PNG → 解析 → 预览确认 → 存入角色库
+</div>

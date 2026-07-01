@@ -43,3 +43,7 @@ export type { CharacterMessageStyle, CharacterStyleOverride } from './message-st
 export { createMessageStyleStore, getMessageStyleStore } from './message-style/store'
 export type { MessageStyleStore } from './message-style/store'
 export { mergeCharacterCSS } from './message-style/merge'
+
+// Voice Config
+export { createVoiceStore, getVoiceStore } from './voice-store'
+export type { VoiceStore, CharacterVoiceConfig } from './voice-store'

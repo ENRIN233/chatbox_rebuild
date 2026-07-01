@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sandbox-runtime": "^0.0.34",
-    "@libsql/client": "^0.15.6"
+    "@libsql/client": "^0.15.6",
+    "adm-zip": "^0.5.16",
+    "source-map-support": "^0.5.21"
   }
 }

@@ -1,0 +1,60 @@
+<h2>确认几个设计细节</h2>
+<p class="subtitle">在出完整设计之前，想确认以下几点</p>
+
+<div class="section">
+  <h3>1. regex_scripts 的来源</h3>
+  <p>SillyTavern 角色卡的 <code>extensions.regex_scripts</code> 是一组替换规则，每一条包含：</p>
+  <div style="background:#f5f5f5;padding:12px;border-radius:8px;font-size:13px;font-family:monospace;margin:8px 0;">
+    {<br>
+    &emsp;findRegex: "&lt;status&gt;(.*?)&lt;/status&gt;",<br>
+    &emsp;replaceString: "&lt;div class="status-bar"&gt;$1&lt;/div&gt;",<br>
+    &emsp;disabled: false<br>
+    }
+  </div>
+  <p>你想自己定义这些规则，还是直接从角色卡里提取使用？</p>
+</div>
+
+<div class="options">
+  <div class="option" data-choice="extract" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>自动提取角色卡规则</h3>
+      <p>从 character.extensions.regex_scripts 读取，无侵入。角色卡自带什么就渲染什么。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="custom" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>内置默认规则 + 角色卡覆盖</h3>
+      <p>系统内置一组通用的 GAL 标记格式化规则（status→进度条、scene→标签、CG→占位），角色卡有 regex_scripts 则优先使用。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="both" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>两者都要</h3>
+      <p>内置规则保证基础渲染，角色卡规则做扩展。用户也可以在设置里自定义。</p>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:1rem;">另外：弹幕/直播模块的渲染你是想要纯静态展示，还是想要动态滚动效果？</p>
+
+<div class="options">
+  <div class="option" data-choice="static" onclick="toggleSelect(this)">
+    <div class="letter">D</div>
+    <div class="content">
+      <h3>静态弹幕列表</h3>
+      <p>弹幕以列表/气泡形式静态展示，不滚动。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="animated" onclick="toggleSelect(this)">
+    <div class="letter">E</div>
+    <div class="content">
+      <h3>动态滚动弹幕</h3>
+      <p>弹幕从右向左滚动，类似 B 站直播效果。需要 CSS animation。</p>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:1rem;">点击后回到终端告诉我你的想法，也可以补充。</p>

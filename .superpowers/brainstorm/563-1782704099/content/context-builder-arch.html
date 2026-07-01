@@ -1,0 +1,72 @@
+<h2>⚙️ CharacterContextBuilder 架构</h2>
+<p class="subtitle">角色提示词构建器的插入位置和内部流水线</p>
+
+<div class="section">
+  <h3>在 orchestration.ts 中的插入位置</h3>
+  <pre style="font-size:0.7rem;line-height:1.4;background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;overflow-x:auto;">
+orchestrateGeneration():
+  │
+  ├─ 1. buildContext()           ← 现有：过滤/压缩/附件注入
+  │
+  ├─ 🔴 2. buildCharacterContext()  ← 新增：如果 session 绑定了角色
+  │      │                             只在 characterId 存在时激活
+  │      ├─ 组装 system prompt
+  │      ├─ 扫描世界书 (Phase 1)
+  │      ├─ 插入深度指令
+  │      └─ 注入开场白 / mes_example
+  │
+  ├─ 3. injectChatUIState()      ← 现有
+  │
+  ├─ 4. injectModelSystemPrompt() ← 现有
+  │
+  └─ 5. convertToModelMessages()  ← 现有
+  </pre>
+</div>
+
+<div class="section">
+  <h3>构建器内部流水线</h3>
+  <pre style="font-size:0.7rem;line-height:1.4;background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;overflow-x:auto;">
+buildCharacterContext(messages, character, options):
+  │
+  ├─ Step 1: 检测是否是角色 session
+  │   └─ 不是 → return messages (零影响)
+  │
+  ├─ Step 2: 生成角色 System Prompt
+  │   ├─ description (外貌/背景)
+  │   ├─ personality (性格)         → 组合成一个 system 消息
+  │   ├─ scenario (场景)
+  │   ├─ character.system_prompt (附加指令)
+  │   └─ [mes_example] (对话示例)
+  │
+  ├─ Step 3: 深度指令注入
+  │   ├─ post_history_instructions
+  │   └─ → 插入到最后一条 user 消息之前
+  │
+  └─ Step 4: 开场白注入 (如果是新对话)
+      └─ first_mes → 作为第一条 assistant 消息
+  </pre>
+</div>
+
+<div class="section" style="margin-top:16px;">
+  <h3>buildCharacterContext 的内部状态</h3>
+  <pre style="font-size:0.75rem;line-height:1.4;background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;overflow-x:auto;">
+interface CharacterContextOptions {
+  character: CharacterCard          // 当前绑定的角色卡
+  lorebook?: LorebookEntry[]        // 世界书条目 (Phase 1)
+  isNewConversation: boolean        // 是否是新对话（无历史消息）
+  depthPromptPosition?: number      // 深度注入的位置（倒数第几条）
+  injectGreeting?: boolean          // 是否注入开场白
+  injectMesExamples?: boolean       // 是否注入对话示例
+  userMessageText?: string          // 当前用户消息文本
+  recentHistory?: string[]          // 最近几条历史消息
+}
+  </pre>
+</div>
+
+<div class="section" style="margin-top:12px;padding:12px;background:rgba(34,197,94,0.1);border-radius:8px;">
+<strong>🎯 不变原则</strong><br>
+• <strong>无状态</strong>：buildCharacterContext 是纯函数，输入 messages[] → 输出 messages[]<br>
+• <strong>可开关</strong>：只要 session.characterId 为空或 undefined，整个构建器跳过<br>
+• <strong>可测试</strong>：每条变换都是独立函数，纯输入/输出<br>
+• <strong>非破坏性</strong>：只新增消息/修改消息内容，不删除任何现有数据
+</div>

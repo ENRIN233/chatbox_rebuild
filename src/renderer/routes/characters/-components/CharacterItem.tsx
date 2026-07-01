@@ -1,6 +1,7 @@
 import { ActionIcon, Avatar, Flex, Stack, Text } from '@mantine/core'
 import type { CharacterSummary } from '@/character'
 import { IconDots, IconMessageCircle2Filled, IconTrash } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
 import ActionMenu from '@/components/ActionMenu'
 import { ScalableIcon } from '@/components/common/ScalableIcon'
 import { ImageInStorage } from '@/components/Image'
@@ -12,6 +13,7 @@ export interface CharacterItemProps {
 }
 
 export function CharacterItem({ character, onStartChat, onDelete }: CharacterItemProps) {
+  const { t } = useTranslation()
   return (
     <Stack
       onClick={() => onStartChat(character.id)}
@@ -59,7 +61,7 @@ export function CharacterItem({ character, onStartChat, onDelete }: CharacterIte
             position="bottom-end"
             items={[
               {
-                text: 'Start Chat',
+                text: t('Start Chat'),
                 icon: IconMessageCircle2Filled,
                 onClick: () => onStartChat(character.id),
               },
@@ -68,7 +70,7 @@ export function CharacterItem({ character, onStartChat, onDelete }: CharacterIte
               },
               {
                 doubleCheck: true,
-                text: 'Delete',
+                text: t('Delete'),
                 icon: IconTrash,
                 onClick: () => onDelete(character.id),
               },

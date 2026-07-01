@@ -1,7 +1,7 @@
 import type { Message, MessageReasoningPart } from '@shared/types'
 import { MessageRoleEnum } from '@shared/types/session'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import React from 'react'
+import type React from 'react'
 import { Box } from '@mantine/core'
 import { ReasoningContentUI } from '../message-parts/ToolCallPartUI'
 

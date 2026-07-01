@@ -1,5 +1,6 @@
 import { Button, ColorInput, Group, NumberInput, Select, Stack, Textarea } from '@mantine/core'
 import { useCallback, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { CharacterMessageStyle } from '@/character/message-style/types'
 
 export interface CharacterStyleEditorProps {
@@ -8,19 +9,6 @@ export interface CharacterStyleEditorProps {
   onSave: (style: CharacterMessageStyle) => void
   onReset: () => void
 }
-
-const FONT_FAMILY_OPTIONS = [
-  { value: 'system-ui', label: 'System UI' },
-  { value: 'serif', label: 'Serif' },
-  { value: 'sans-serif', label: 'Sans-serif' },
-  { value: 'monospace', label: 'Monospace' },
-]
-
-const AVATAR_POSITION_OPTIONS = [
-  { value: 'left', label: 'Left' },
-  { value: 'right', label: 'Right' },
-  { value: 'hidden', label: 'Hidden' },
-]
 
 function useLocalStyle(style: CharacterMessageStyle | null) {
   return useMemo(() => ({
@@ -56,6 +44,7 @@ export function CharacterStyleEditor({
   onSave,
   onReset,
 }: CharacterStyleEditorProps) {
+  const { t } = useTranslation()
   const initial = useLocalStyle(style)
   const [bubbleColor, setBubbleColor] = useState(initial.bubbleColor)
   const [textColor, setTextColor] = useState(initial.textColor)
@@ -65,6 +54,19 @@ export function CharacterStyleEditor({
   const [bubbleRadius, setBubbleRadius] = useState<number | null>(initial.bubbleRadius)
   const [avatarPosition, setAvatarPosition] = useState<string | null>(initial.avatarPosition)
   const [customCSS, setCustomCSS] = useState(initial.customCSS)
+
+  const FONT_FAMILY_OPTIONS = [
+    { value: 'system-ui', label: t('System UI') },
+    { value: 'serif', label: t('Serif') },
+    { value: 'sans-serif', label: t('Sans-serif') },
+    { value: 'monospace', label: t('Monospace') },
+  ]
+
+  const AVATAR_POSITION_OPTIONS = [
+    { value: 'left', label: t('Left') },
+    { value: 'right', label: t('Right') },
+    { value: 'hidden', label: t('Hidden') },
+  ]
 
   const handleSave = useCallback(() => {
     onSave(collectStyle({
@@ -96,21 +98,21 @@ export function CharacterStyleEditor({
     <Stack gap="md">
       <Group grow>
         <ColorInput
-          label="Bubble Color"
+          label={t('Bubble Color')}
           value={bubbleColor}
           onChange={setBubbleColor}
           placeholder="#ffffff"
           format="hex"
         />
         <ColorInput
-          label="Text Color"
+          label={t('Text Color')}
           value={textColor}
           onChange={setTextColor}
           placeholder="#000000"
           format="hex"
         />
         <ColorInput
-          label="Accent Color"
+          label={t('Accent Color')}
           value={accentColor}
           onChange={setAccentColor}
           placeholder="#0066cc"
@@ -120,34 +122,34 @@ export function CharacterStyleEditor({
 
       <Group grow>
         <Select
-          label="Font Family"
-          placeholder="System default"
+          label={t('Font Family')}
+          placeholder={t('System default') ?? undefined}
           data={FONT_FAMILY_OPTIONS}
           value={fontFamily || null}
           onChange={(val) => setFontFamily(val ?? '')}
           clearable
         />
         <NumberInput
-          label="Font Size (px)"
+          label={t('Font Size (px)')}
           value={fontSize ?? ''}
           onChange={(val) => setFontSize(typeof val === 'number' ? val : null)}
-          placeholder="Default"
+          placeholder={t('Default') ?? undefined}
           min={8}
           max={72}
         />
         <NumberInput
-          label="Bubble Radius (px)"
+          label={t('Bubble Radius (px)')}
           value={bubbleRadius ?? ''}
           onChange={(val) => setBubbleRadius(typeof val === 'number' ? val : null)}
-          placeholder="Default"
+          placeholder={t('Default') ?? undefined}
           min={0}
           max={50}
         />
       </Group>
 
       <Select
-        label="Avatar Position"
-        placeholder="Default"
+        label={t('Avatar Position')}
+        placeholder={t('Default') ?? undefined}
         data={AVATAR_POSITION_OPTIONS}
         value={avatarPosition}
         onChange={setAvatarPosition}
@@ -155,7 +157,7 @@ export function CharacterStyleEditor({
       />
 
       <Textarea
-        label="Custom CSS"
+        label={t('Custom CSS')}
         value={customCSS}
         onChange={(e) => setCustomCSS(e.currentTarget.value)}
         placeholder=".class { property: value; }"
@@ -166,10 +168,10 @@ export function CharacterStyleEditor({
 
       <Group justify="flex-end" gap="sm">
         <Button variant="outline" color="gray" onClick={handleReset}>
-          Reset
+          {t('Reset')}
         </Button>
         <Button onClick={handleSave}>
-          Save Style
+          {t('Save Style')}
         </Button>
       </Group>
     </Stack>

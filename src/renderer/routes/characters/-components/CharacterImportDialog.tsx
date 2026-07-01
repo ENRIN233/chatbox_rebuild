@@ -13,6 +13,7 @@ import {
 } from '@mantine/core'
 import { IconUpload, IconAlertCircle } from '@tabler/icons-react'
 import { useDropzone } from 'react-dropzone'
+import { useTranslation } from 'react-i18next'
 import { parseCharacterPNG, parseCharacterJSON, getCharacterStore } from '@/character'
 import type { CharacterCard } from '@/character'
 
@@ -65,6 +66,7 @@ async function parseFile(file: File): Promise<{ card: CharacterCard; avatarBlob:
 // ---------------------------------------------------------------------------
 
 export function CharacterImportDialog({ opened, onClose, onImported }: CharacterImportDialogProps) {
+  const { t } = useTranslation()
   // --- State ---
   const [state, setState] = useState<DialogState>('idle')
   const [card, setCard] = useState<CharacterCard | null>(null)
@@ -127,11 +129,16 @@ export function CharacterImportDialog({ opened, onClose, onImported }: Character
         setAvatarBlob(parsed.avatarBlob)
         setState('preview')
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to parse the character card file.')
+        const message = err instanceof Error ? err.message : ''
+        if (message.includes('Unsupported file type')) {
+          setError(t('Unsupported file type. Please use a .png or .json character card file.') ?? '')
+        } else {
+          setError(message || (t('Failed to parse the character card file.') ?? ''))
+        }
         setState('error')
       }
     },
-    [cleanupAvatarUrl],
+    [cleanupAvatarUrl, t],
   )
 
   const handleImport = useCallback(async () => {
@@ -145,10 +152,11 @@ export function CharacterImportDialog({ opened, onClose, onImported }: Character
       onImported(id)
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to import the character.')
+      const message = err instanceof Error ? err.message : ''
+      setError(message || (t('Failed to import the character.') ?? ''))
       setState('error')
     }
-  }, [card, avatarBlob, resetState, onImported, onClose])
+  }, [card, avatarBlob, resetState, onImported, onClose, t])
 
   const handleCancel = useCallback(() => {
     onClose()
@@ -205,10 +213,10 @@ export function CharacterImportDialog({ opened, onClose, onImported }: Character
         <IconUpload size={40} stroke={1.5} style={{ color: 'var(--mantine-color-gray-5)' }} />
         <Stack gap={2} align="center">
           <Text size="sm" fw={500}>
-            Drop a character card here or click to browse
+            {t('Drop a character card here or click to browse')}
           </Text>
           <Text size="xs" c="dimmed">
-            Supports .png and .json SillyTavern character cards
+            {t('Supports .png and .json SillyTavern character cards')}
           </Text>
         </Stack>
       </Box>
@@ -218,7 +226,7 @@ export function CharacterImportDialog({ opened, onClose, onImported }: Character
         onClick={() => dropzone.open()}
         leftSection={<IconUpload size={16} />}
       >
-        Browse Files
+        {t('Browse Files')}
       </Button>
     </Stack>
   )
@@ -229,7 +237,7 @@ export function CharacterImportDialog({ opened, onClose, onImported }: Character
       <LoadingOverlay visible zIndex={1000} overlayProps={{ radius: 'sm', blur: 2 }} />
       <Stack align="center" justify="center" style={{ minHeight: 200 }}>
         <Text size="sm" c="dimmed">
-          Parsing character card...
+          {t('Parsing character card...')}
         </Text>
       </Stack>
     </Box>
@@ -255,34 +263,34 @@ export function CharacterImportDialog({ opened, onClose, onImported }: Character
               {card.name}
             </Text>
             <Text size="sm" c="dimmed" lineClamp={3}>
-              {card.description || 'No description'}
+              {card.description || t('No description')}
             </Text>
           </Stack>
         </Flex>
 
         <Paper p="sm" withBorder>
           <Text size="xs" fw={600} c="dimmed" mb={4}>
-            Personality
+            {t('Personality')}
           </Text>
           <Text size="sm" lineClamp={2}>
-            {card.personality || 'Not specified'}
+            {card.personality || t('Not specified')}
           </Text>
         </Paper>
 
         <Paper p="sm" withBorder>
           <Text size="xs" fw={600} c="dimmed" mb={4}>
-            Scenario
+            {t('Scenario')}
           </Text>
           <Text size="sm" lineClamp={2}>
-            {card.scenario || 'Not specified'}
+            {card.scenario || t('Not specified')}
           </Text>
         </Paper>
 
         <Flex gap="sm" justify="flex-end">
           <Button variant="default" onClick={handleCancel}>
-            Cancel
+            {t('Cancel')}
           </Button>
-          <Button onClick={handleImport}>Import</Button>
+          <Button onClick={handleImport}>{t('Import')}</Button>
         </Flex>
       </Stack>
     )
@@ -294,7 +302,7 @@ export function CharacterImportDialog({ opened, onClose, onImported }: Character
       <LoadingOverlay visible zIndex={1000} overlayProps={{ radius: 'sm', blur: 2 }} />
       <Stack align="center" justify="center" style={{ minHeight: 200 }}>
         <Text size="sm" c="dimmed">
-          Importing character...
+          {t('Importing character...')}
         </Text>
       </Stack>
     </Box>
@@ -303,15 +311,15 @@ export function CharacterImportDialog({ opened, onClose, onImported }: Character
   // --- Render: Error ---
   const renderError = () => (
     <Stack gap="md">
-      <Alert variant="light" color="red" icon={<IconAlertCircle size={16} />} title="Import Failed">
+      <Alert variant="light" color="red" icon={<IconAlertCircle size={16} />} title={t('Import Failed')}>
         {error}
       </Alert>
       <Flex gap="sm" justify="flex-end">
         <Button variant="default" onClick={handleCancel}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button variant="outline" onClick={handleTryAgain}>
-          Try Again
+          {t('Try Again')}
         </Button>
       </Flex>
     </Stack>
@@ -322,7 +330,7 @@ export function CharacterImportDialog({ opened, onClose, onImported }: Character
     <Modal
       opened={opened}
       onClose={handleCancel}
-      title="Import Character Card"
+      title={t('Import Character Card')}
       size="lg"
       closeOnClickOutside={!isLocked}
       closeOnEscape={!isLocked}

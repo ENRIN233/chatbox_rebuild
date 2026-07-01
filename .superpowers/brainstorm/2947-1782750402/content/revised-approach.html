@@ -1,0 +1,89 @@
+<h2>修正方案 · Segment 化渲染</h2>
+<p class="subtitle">彻底放弃 dangerouslySetInnerHTML，改为纯 React 组件渲染</p>
+
+<div class="section">
+  <h3>问题根因</h3>
+  <p>原设计的问题链：</p>
+  <div style="background:#fce4ec;padding:12px;border-radius:8px;font-size:13px;">
+    <div>regex_scripts 生成 HTML 字符串</div>
+    <div>　→ <strong>dangerouslySetInnerHTML</strong>（React 无法绑定事件/状态）</div>
+    <div>　→ <strong>DOMPurify</strong>（会剥掉自定义 data 属性）</div>
+    <div>　→ <strong>顺序替换</strong>（内置规则生成的 HTML 标签可能被后续规则破坏）</div>
+    <div>　→ <strong>ReDoS 风险</strong>（不可信的角色卡正则执行在 UI 线程）</div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>修正方案：Segment 化渲染</h3>
+  <p>将文本解析为结构化的片段（Segment）数组，直接渲染 React 组件：</p>
+  <div class="mockup">
+    <div class="mockup-body" style="padding:16px;">
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+        <div style="background:#e3f2fd;padding:6px 10px;border-radius:4px;">
+          ① <strong>parseGALContent(text, card?)</strong> → <code>Segment[]</code>
+          <div style="font-size:12px;color:#555;margin-top:2px;">用正则识别标记，提取结构化数据。不生成 HTML，只提取。</div>
+        </div>
+        <div style="background:#e8f5e9;padding:6px 10px;border-radius:4px;">
+          ② <strong>GALRenderer({ segments })</strong> → <code>JSX.Element</code>
+          <div style="font-size:12px;color:#555;margin-top:2px;">遍历 segments，text → Markdown，status → &lt;StatusBar /&gt;，scene → &lt;SceneTag /&gt; ...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Segment 类型定义</h3>
+  <div style="background:#f5f5f5;padding:12px;border-radius:8px;font-size:13px;font-family:monospace;">
+type GalSegment =<br>
+  { type: 'text'; content: string } |<br>
+  { type: 'status'; items: StatusItem[] } |<br>
+  { type: 'scene'; name: string } |<br>
+  { type: 'cg'; filename: string } |<br>
+  { type: 'danmaku'; lines: string[] } |<br>
+  { type: 'gal-raw'; tag: string; content: string } // 未识别的其他标记，将被过滤<br><br>
+
+interface StatusItem {<br>
+  &emsp;label: string  // "好感度"<br>
+  &emsp;icon?: string  // "❤️"<br>
+  &emsp;value: number  // 85<br>
+  &emsp;max: number    // 100<br>
+}
+  </div>
+</div>
+
+<div class="section">
+  <h3>管道变化对比</h3>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;">
+    <div style="flex:1;min-width:200px;background:#fce4ec;border-radius:8px;padding:12px;">
+      <strong>❌ 原方案</strong>
+      <div style="font-size:12px;color:#555;margin-top:4px;">
+        text → replace HTML → DOMPurify → <span style="color:#f44336;">dangerouslySetInnerHTML</span>
+      </div>
+    </div>
+    <div style="flex:1;min-width:200px;background:#e8f5e9;border-radius:8px;padding:12px;">
+      <strong>✅ 修正方案</strong>
+      <div style="font-size:12px;color:#555;margin-top:4px;">
+        text → <span style="color:#4caf50;">parseGALContent</span> → Segment[] → &lt;GALRenderer /&gt;
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:12px;padding:12px;background:#fff3e0;border-radius:8px;font-size:13px;">
+    <strong>效果：</strong>完全消除了 dangerouslySetInnerHTML、DOMPurify、ReDoS、DOM 破坏 四个问题。
+  </div>
+</div>
+
+<div class="section">
+  <h3>角色卡自定义脚本的处理</h3>
+  <p>card.regex_scripts 的 <code>findRegex</code> 只用于识别标记的边界，<code>replaceString</code> <strong>不执行</strong>。<br>
+  系统根据匹配到的内容自动选择渲染组件（status→进度条，scene→标签…）。<br>
+  如果卡片有自定义不可识别的格式，渲染为纯文本（不丢失信息）。</p>
+</div>
+
+<div class="section">
+  <h3>性能优化</h3>
+  <p>对于 #5 useCharacterCard 问题：在 <code>MessageList</code> 层获取一次角色卡，通过 props 传递给所有 Message 实例。<br>
+  已确认项目中已有 TanStack Query 缓存机制，<code>useQuery</code> 可自动去重 100 次重复请求。</p>
+</div>
+
+<p class="subtitle" style="margin-top:1rem;">修正方案是否合理？如果确认我更新设计文档。</p>

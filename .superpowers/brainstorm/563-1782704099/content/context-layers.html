@@ -1,0 +1,109 @@
+<h2>🔄 对齐酒馆 6 层上下文结构</h2>
+<p class="subtitle">从原始设计方案 → 酒馆规范对齐</p>
+
+<div class="section">
+  <h3>酒馆上下文结构 (Chatbox 实现)</h3>
+  <div style="display:flex;flex-direction:column;gap:6px;font-size:0.8rem;">
+
+    <div style="background:rgba(239,68,68,0.12);padding:8px 12px;border-radius:6px;border-left:3px solid #ef4444;">
+      <strong>1. 系统提示词 (System Prompt)</strong>
+      <div style="color:rgba(255,255,255,0.7);">格式规范 + character.system_prompt + 越狱指令</div>
+      <div style="color:rgba(255,255,255,0.4);font-size:0.7rem;">权重最高，定义底层法则</div>
+    </div>
+
+    <div style="background:rgba(139,92,246,0.12);padding:8px 12px;border-radius:6px;border-left:3px solid #8b5cf6;">
+      <strong>2. 世界书 - 顶部 (World Info Top)</strong>
+      <div style="color:rgba(255,255,255,0.7);">常驻世界书条目：魔法体系、种族设定</div>
+      <div style="color:rgba(255,255,255,0.4);font-size:0.7rem;">被后续角色定义继承/覆盖</div>
+    </div>
+
+    <div style="background:rgba(34,197,94,0.12);padding:8px 12px;border-radius:6px;border-left:3px solid #22c55e;">
+      <strong>3. 角色定义 (Character Definitions)</strong>
+      <div style="color:rgba(255,255,255,0.7);">description + personality + scenario + mes_example</div>
+      <div style="color:rgba(255,255,255,0.4);font-size:0.7rem;">角色的静态真理</div>
+    </div>
+
+    <div style="background:rgba(59,130,246,0.12);padding:8px 12px;border-radius:6px;border-left:3px solid #3b82f6;">
+      <strong>4. 世界书 - 深度 (Lorebooks Depth)</strong>
+      <div style="color:rgba(255,255,255,0.7);">关键词触发的动态条目</div>
+      <div style="color:rgba(255,255,255,0.4);font-size:0.7rem;">Phase 1 实现</div>
+    </div>
+
+    <div style="background:rgba(234,179,8,0.12);padding:8px 12px;border-radius:6px;border-left:3px solid #eab308;">
+      <strong>5. 聊天历史 (Chat History)</strong>
+      <div style="color:rgba(255,255,255,0.7);">滑动上下文窗口：最近的对话记录</div>
+      <div style="color:rgba(255,255,255,0.4);font-size:0.7rem;">来自现有 buildContext() 输出</div>
+    </div>
+
+    <div style="background:rgba(249,115,22,0.12);padding:8px 12px;border-radius:6px;border-left:3px solid #f97316;">
+      <strong>6. 作者注释 (Author's Note)</strong>
+      <div style="color:rgba(255,255,255,0.7);">post_history_instructions / 深度注入 / 即时引导</div>
+      <div style="color:rgba(255,255,255,0.4);font-size:0.7rem;">权重最高，直接影响下一个 Token</div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <h3>对应 API 消息数组结构</h3>
+  <pre style="font-size:0.7rem;line-height:1.5;background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;overflow-x:auto;">
+messages = [
+  // ── 第1层：系统提示 ──
+  { role: "system", content: "格式规范 + 越狱指令" },
+
+  // ── 第2层：世界书顶部 (Phase 1) ──
+  // { role: "system", content: "魔法体系说明" }, ...
+
+  // ── 第3层：角色定义 ──
+  { role: "system", content: "角色名: 亚托莉\n外貌: ...\n性格: ...\n场景: ..." },
+  { role: "system", content: "对话示例:\n{{user}}: ...\n{{char}}: ..." },
+
+  // ── 第4层：世界书深度 (Phase 1) ──
+  // { role: "system", content: "关于'禁书库'的信息" }, ...
+
+  // ── 第5层：对话历史 ──
+  { role: "user", content: "你好" },
+  { role: "assistant", content: "欢迎来到..." },
+
+  // ── 第6层：作者注释 ──
+  { role: "system", content: "post_history_instructions: 当前是紧张的对峙场景" },
+]
+  </pre>
+</div>
+
+<div class="section">
+  <h3>重构后的 CharacterContextBuilder</h3>
+  <pre style="font-size:0.7rem;line-height:1.5;background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;overflow-x:auto;">
+buildCharacterContext(messages, character, options):
+  │
+  ├─ [1] 系统提示词
+  │   └─ character.system_prompt + 格式指令
+  │
+  ├─ [2] 世界书顶部 (预留 - Phase 1)
+  │   └─ constant lore entries
+  │
+  ├─ [3] 角色定义
+  │   ├─ description + personality + scenario → 一条 system msg
+  │   └─ mes_example (宏替换后) → 可选追加
+  │
+  ├─ [4] 世界书深度 (预留 - Phase 1)
+  │   └─ keyword-triggered entries
+  │
+  ├─ [5] 对话历史
+  │   └─ 透传 buildContext() 的输出
+  │
+  ├─ [6] 作者注释 (深度注入)
+  │   └─ post_history_instructions → 最后一条 user 前
+  │
+  └─ [开场白] 如果是新对话
+      └─ first_mes → 追加为第一条 assistant 消息
+  </pre>
+</div>
+
+<div style="margin-top:16px;padding:12px;background:rgba(34,197,94,0.1);border-radius:8px;">
+<strong>✅ 核心变更</strong><br>
+• 角色定义 <strong>不再合并到 system prompt</strong>，而是作为独立的 system 消息放在第3层<br>
+• mes_example 注入到角色定义区，而非 system prompt 区<br>
+• 第2/4层为世界书预留精确的插入位置<br>
+• 第6层作者注释 = 酒馆的深度注入/越狱位，位于对话历史末端
+</div>

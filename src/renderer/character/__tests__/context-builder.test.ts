@@ -106,7 +106,7 @@ describe('buildCharacterContext', () => {
 
     // Layer 3: character definition (system)
     expect(result[1].role).toBe('system')
-    expect(result[1].contentParts[0].text as string).toContain('Atri')
+    expect((result[1].contentParts[0] as { type: 'text'; text: string }).text).toContain('Atri')
 
     // Layer 5: passthrough history
     expect(result).toContainEqual(history[0])
@@ -117,5 +117,47 @@ describe('buildCharacterContext', () => {
     const history = [msg('user', 'Hello')]
     const result = buildCharacterContext(history, card)
     expect(result.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('does not inject first_mes when greeting is pre-seeded as an assistant message', () => {
+    const card = makeCharacter({ first_mes: 'Default greeting' })
+    // Simulate a pre-seeded greeting (as done by the greeting picker in characters/index.tsx)
+    const preSeededGreeting = msg('assistant', 'Custom selected greeting')
+    const history = [preSeededGreeting, msg('user', 'Hi!')]
+    const result = buildCharacterContext(history, card, { userName: 'Player' })
+
+    // The pre-seeded greeting must be preserved
+    expect(result).toContainEqual(preSeededGreeting)
+    // first_mes must NOT be injected (since an assistant message already exists)
+    expect(result.some(m =>
+      m.contentParts[0]?.type === 'text' &&
+      (m.contentParts[0] as { type: 'text'; text: string }).text === 'Default greeting'
+    )).toBe(false)
+  })
+
+  it('injects first_mes when session has no messages (backward compatibility)', () => {
+    const card = makeCharacter({ first_mes: 'Hello!' })
+    const result = buildCharacterContext([], card)
+    expect(
+      result.some(m =>
+        m.contentParts[0]?.type === 'text' &&
+        (m.contentParts[0] as { type: 'text'; text: string }).text === 'Hello!'
+      )
+    ).toBe(true)
+  })
+
+  it('injects first_mes as fallback when pre-seeded greeting is deleted', () => {
+    // User deletes the seeded greeting, leaving only their own message
+    const card = makeCharacter({ first_mes: 'Fallback greeting' })
+    const history = [msg('user', 'Tell me more')] // No assistant messages
+    const result = buildCharacterContext(history, card)
+
+    // first_mes should be injected since there are no assistant messages
+    expect(
+      result.some(m =>
+        m.contentParts[0]?.type === 'text' &&
+        (m.contentParts[0] as { type: 'text'; text: string }).text === 'Fallback greeting'
+      )
+    ).toBe(true)
   })
 })

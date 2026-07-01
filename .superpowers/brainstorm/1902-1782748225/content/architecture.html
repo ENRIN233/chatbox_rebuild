@@ -1,0 +1,69 @@
+<h2>设计方案 · 架构总览</h2>
+<p class="subtitle">GAL 消息渲染系统 — 处理管线</p>
+
+<div class="section">
+  <h3>处理管线（Processing Pipeline）</h3>
+  <div class="mockup" style="margin:1rem 0;">
+    <div class="mockup-body" style="padding:16px;">
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="background:#e3f2fd;padding:4px 10px;border-radius:4px;font-weight:600;min-width:80px;">① 原始文本</span>
+          <span style="color:#888;">→</span>
+          <span style="color:#666;">含 &lt;Gal&gt;、&lt;status&gt;、&lt;scene&gt; 等标记的 AI 回复</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="background:#fff3e0;padding:4px 10px;border-radius:4px;font-weight:600;min-width:80px;">② regex_scripts</span>
+          <span style="color:#888;">→</span>
+          <span style="color:#666;">角色卡自带规则：将 &lt;status&gt; → HTML 进度条，&lt;scene&gt; → 位置标签等</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="background:#fce4ec;padding:4px 10px;border-radius:4px;font-weight:600;min-width:80px;">③ 剩余标记清理</span>
+          <span style="color:#888;">→</span>
+          <span style="color:#666;">cleanGalContent 清理未被规则匹配的残留 GAL 标记</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="background:#e8f5e9;padding:4px 10px;border-radius:4px;font-weight:600;min-width:80px;">④ 渲染输出</span>
+          <span style="color:#888;">→</span>
+          <span style="color:#666;">最终在聊天气泡中显示的格式化内容</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>模块拆分</h3>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;margin:1rem 0;">
+    <div style="flex:1;min-width:200px;background:#f8f9fa;border-radius:8px;padding:12px;border-left:3px solid #1976d2;">
+      <strong style="color:#1976d2;">RegexScript 类型</strong>
+      <p style="font-size:13px;color:#555;margin:4px 0 0;">定义规则结构：findRegex、replaceString、disabled。从角色卡 extensions.regex_scripts 提取。</p>
+    </div>
+    <div style="flex:1;min-width:200px;background:#f8f9fa;border-radius:8px;padding:12px;border-left:3px solid #ff9800;">
+      <strong style="color:#ff9800;">applyRegexScripts()</strong>
+      <p style="font-size:13px;color:#555;margin:4px 0 0;">纯函数：按顺序应用规则，返回格式化后的 HTML 文本。内置规则 + 角色卡规则合并。</p>
+    </div>
+    <div style="flex:1;min-width:200px;background:#f8f9fa;border-radius:8px;padding:12px;border-left:3px solid #4caf50;">
+      <strong style="color:#4caf50;">GALRenderer 组件</strong>
+      <p style="font-size:13px;color:#555;margin:4px 0 0;">接收格式化后的 HTML，渲染进度条、弹幕、场景标签等交互元素。</p>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>内置规则（默认渲染）</h3>
+  <p>即使角色卡不含 regex_scripts，系统也能识别常见标记：</p>
+  <div style="overflow-x:auto;font-size:12px;">
+    <table style="width:100%;border-collapse:collapse;">
+      <tr style="background:#f0f0f0;">
+        <th style="padding:6px 8px;text-align:left;border-bottom:1px solid #ddd;">标记</th>
+        <th style="padding:6px 8px;text-align:left;border-bottom:1px solid #ddd;">默认渲染</th>
+      </tr>
+      <tr><td style="padding:6px 8px;border-bottom:1px solid #eee;">&lt;status&gt;...&lt;/status&gt;</td><td style="padding:6px 8px;">进度条 + 标签（解析键值对）</td></tr>
+      <tr><td style="padding:6px 8px;border-bottom:1px solid #eee;">&lt;scene&gt;...&lt;/scene&gt;</td><td style="padding:6px 8px;">📍 位置标签</td></tr>
+      <tr><td style="padding:6px 8px;border-bottom:1px solid #eee;">&lt;CG&gt;...&lt;/CG&gt;</td><td style="padding:6px 8px;">🎴 图片引用（可点击）</td></tr>
+      <tr><td style="padding:6px 8px;border-bottom:1px solid #eee;">【直播人数…&lt;/marquee&gt;</td><td style="padding:6px 8px;">弹幕容器（CSS 动画滚动）</td></tr>
+    </table>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:1rem;">架构方案满意吗？接下来进入组件详细设计。</p>

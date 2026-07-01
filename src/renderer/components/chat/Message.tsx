@@ -35,6 +35,7 @@ import { cleanGalContent } from '@/character'
 import { GALRenderer, useCharacterCard } from '@/character/gal-renderer'
 import { ImageInStorage } from '@/components/Image'
 import { getExpressionStore } from '@/character'
+import TTSButton from '@/components/chat/TTSButton'
 import { useCharacterExpression } from '@/hooks/useCharacterExpression'
 import { useCharacterCSS } from '@/hooks/useCharacterCSS'
 import { splitChatUI } from '@/utils/splitChatUI'
@@ -675,6 +676,13 @@ const _Message: FC<Props> = (props) => {
         )}
         {!(props.sessionType === 'picture' && msg.role === 'assistant') && (
           <MessageActionIcon icon={IconCopy} tooltip={t('Copy')} onClick={onCopyMsg} />
+        )}
+        {currentSession?.characterId && msg.role === 'assistant' && getMessageText(msg, true, false).trim() && (
+          <TTSButton
+            text={getMessageText(msg, true, false)}
+            characterId={currentSession.characterId}
+            messageId={msg.id}
+          />
         )}
         {!msg.generating && props.sessionType === 'picture' && msg.role === 'assistant' && (
           <MessageActionIcon icon={IconPhotoPlus} tooltip={t('Generate More Images Below')} onClick={onGenerateMore} />

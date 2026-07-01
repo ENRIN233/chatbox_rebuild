@@ -1,0 +1,116 @@
+<h2>⚡ 深度注入 & 开场白</h2>
+<p class="subtitle">Step 3: Author's Note / Step 4: First Message</p>
+
+<div class="section">
+  <h3>Step 3: 作者注释 / 深度注入 (Author's Note)</h3>
+  <div style="background:rgba(249,115,22,0.1);padding:8px;border-radius:8px;">
+    <p style="font-size:0.8rem;">
+      <strong>位置</strong>: 最后一条 user 消息之前<br>
+      <strong>来源</strong>: character.post_history_instructions<br>
+      <strong>作用</strong>: 即时引导下一个 Token 生成方向
+    </p>
+  </div>
+  <pre style="font-size:0.75rem;line-height:1.5;background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;margin-top:8px;overflow-x:auto;">
+function injectAuthorNote(messages: Message[], note: string): Message[] {
+  if (!note) return messages
+
+  // 找到最后一条 user 消息的位置
+  const lastUserIdx = findLastIndex(messages, m => m.role === 'user')
+  if (lastUserIdx === -1) return messages
+
+  // 在最后一条 user 消息之前插入 author's note
+  const noteMsg = { role: 'system' as const, content: note }
+  return [
+    ...messages.slice(0, lastUserIdx),
+    noteMsg,
+    ...messages.slice(lastUserIdx)
+  ]
+}
+  </pre>
+</div>
+
+<div class="section">
+  <h3>Step 4: 开场白注入</h3>
+  <div style="background:rgba(34,197,94,0.1);padding:8px;border-radius:8px;">
+    <p style="font-size:0.8rem;">
+      <strong>条件</strong>: 新对话 或 对话中无 assistant 消息<br>
+      <strong>来源</strong>: character.first_mes<br>
+      <strong>宏替换</strong>: {{user}} → 用户名, {{char}} → 角色名
+    </p>
+  </div>
+  <pre style="font-size:0.75rem;line-height:1.5;background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;margin-top:8px;overflow-x:auto;">
+function injectFirstMessage(
+  messages: Message[],
+  firstMes: string,
+  characterName: string,
+  userName: string
+): Message[] {
+  if (!firstMes) return messages
+
+  // 检测是否有已有的 assistant 消息
+  const hasAssistantMsg = messages.some(m => m.role === 'assistant')
+  if (hasAssistantMsg) return messages  // 已有对话，不重复注入
+
+  // 宏替换
+  const processed = firstMes
+    .replace(/{{user}}/gi, userName)
+    .replace(/{{char}}/gi, characterName)
+
+  return [
+    ...messages,
+    { role: 'assistant' as const, content: processed }
+  ]
+}
+  </pre>
+</div>
+
+<div class="section">
+  <h3>完整的 CharacterContextBuilder</h3>
+  <pre style="font-size:0.75rem;line-height:1.5;background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;margin-top:8px;overflow-x:auto;">
+export function buildCharacterContext(
+  messages: Message[],
+  character: CharacterCard,
+  options: CharacterContextOptions
+): Message[] {
+  const userName = options.userName || 'User'
+  let result: Message[] = []
+
+  // Layer 1: System Prompt
+  result.push(systemMsg(character.system_prompt))
+
+  // Layer 2: World Info Top (Phase 1 预留)
+
+  // Layer 3: Character Definitions
+  result.push(systemMsg(buildCharacterDef(character)))
+  if (character.mes_example) {
+    result.push(systemMsg(formatMesExample(character.mes_example, character.name, userName)))
+  }
+
+  // Layer 4: Lorebooks Depth (Phase 1 预留)
+
+  // Layer 5: Chat History
+  result = result.concat(messages)
+
+  // Layer 6: Author's Note (深度注入)
+  if (character.post_history_instructions) {
+    result = injectAuthorNote(result, character.post_history_instructions)
+  }
+
+  // 开场白
+  if (character.first_mes) {
+    result = injectFirstMessage(result, character.first_mes, character.name, userName)
+  }
+
+  return result
+}
+  </pre>
+</div>
+
+<div style="margin-top:16px;padding:12px;background:rgba(34,197,94,0.1);border-radius:8px;">
+<strong>✅ 确认点</strong><br>
+• 无 characterId → 构建器完全不运行 → 零影响<br>
+• 有 characterId 但字段为空 → 对应步骤跳过<br>
+• 开场白只在全新对话中注入<br>
+• 作者注释只插在最后一条 user 消息前<br>
+• 世界书层 (Layer 2/4) 为 Phase 1 预留空位
+</div>

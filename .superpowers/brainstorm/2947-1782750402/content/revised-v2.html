@@ -1,0 +1,67 @@
+<h2>最终方案 · 兼容 + 安全 + 性能</h2>
+<p class="subtitle">保留 replaceString 兼容性，用事件委托解决交互问题</p>
+
+<div class="section">
+  <h3>处理管线（最终版）</h3>
+  <div class="mockup">
+    <div class="mockup-body" style="padding:12px;">
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+        <div>① <strong>applyRegexScripts</strong> — 执行角色卡 replaceString（<span style="color:#f44336;">每脚本 50ms 超时保护</span>）</div>
+        <div>② <strong>cleanGalContent</strong> — 清理未匹配的残留 GAL 标记</div>
+        <div>③ <strong>DOMPurify</strong> — 配置 <code>ADD_ATTR</code> 允许 data 属性，<code>ADD_CLASSES</code> 保留类名</div>
+        <div>④ <strong>dangerouslySetInnerHTML</strong> — 渲染 HTML（React 无控制）</div>
+        <div style="color:#1976d2;">⑤ <strong>useEffect 事件委托</strong> — 在容器上监听 click，按 data 属性派发到对应逻辑</div>
+        <div>⑥ <strong>React 状态</strong> — expandedCG、pausedDanmaku 用 useState 管理</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>各问题解决方案</h3>
+  <div style="font-size:13px;">
+    <div style="background:#e8f5e9;padding:8px 12px;border-radius:6px;margin-bottom:6px;">
+      <strong>✅ #1 dangerouslySetInnerHTML（无法交互）</strong><br>
+      → 容器 ref + <code>useEffect</code> 添加 <code>click</code> 事件委托。<br>
+      <code>[data-gal-cg]</code> 点击 → setExpandedCG → 弹出 <strong>React overlay</strong>（在 innerHTML 外部渲染）<br>
+      <code>[data-gal-danmaku]</code> 点击 → setPaused → 切换 CSS 类
+    </div>
+    <div style="background:#e8f5e9;padding:8px 12px;border-radius:6px;margin-bottom:6px;">
+      <strong>✅ #2 DOMPurify 剥离属性</strong><br>
+      → <code>DOMPurify.sanitize(html, { ADD_ATTR: ['data-gal-status','data-gal-cg','data-gal-scene','data-gal-danmaku'], ADD_CLASSES: ['gal-*'] })</code>
+    </div>
+    <div style="background:#e8f5e9;padding:8px 12px;border-radius:6px;margin-bottom:6px;">
+      <strong>✅ #3 ReDoS</strong><br>
+      → 每个脚本包裹在 <code>Promise.race([replace, timeout(50ms)])</code> 中，超时则跳过该脚本
+    </div>
+    <div style="background:#e8f5e9;padding:8px 12px;border-radius:6px;margin-bottom:6px;">
+      <strong>✅ #4 正则重叠</strong><br>
+      → 内置规则使用唯一中间占位符 <code>__GAL_STATUS__</code>、<code>__GAL_SCENE__</code>，最后统一替换为 HTML。角色卡规则不会误匹配。
+    </div>
+    <div style="background:#e8f5e9;padding:8px 12px;border-radius:6px;margin-bottom:6px;">
+      <strong>✅ #5 useCharacterCard 循环获取</strong><br>
+      → 在 session 路由层（<code>routes/session/$sessionId.tsx</code>）获取一次角色卡，通过 React Context 传递给所有 Message。
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>交互组件方案</h3>
+  <div class="mockup">
+    <div class="mockup-body" style="padding:12px;font-size:13px;">
+      <div style="margin-bottom:8px;">
+        <strong>CGRef 点击展开</strong><br>
+        <span style="color:#555;">CG chip（innerHTML 内）被点击 → 事件委托捕获 → setExpandedCG('beach_cafe')<br>
+        → React 在 innerHTML 外渲染 <code>&lt;CGPreview name="beach_cafe" /&gt;</code>（定位浮层）</span>
+      </div>
+      <div>
+        <strong>DanmakuBox 暂停/继续</strong><br>
+        <span style="color:#555;">弹幕容器被点击 → 事件委托捕获 → setPaused(true)<br>
+        → 通过 React 重新渲染（innerHTML 内容不变，通过 ref 保留）<br>
+        或者：直接 DOM 操作 container.querySelector('.gal-danmaku').classList.toggle('paused')</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:1rem;">确认后更新设计文档并进入实施计划。</p>

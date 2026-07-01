@@ -9,6 +9,7 @@ import {
 } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { getCharacterStore, replaceMacros } from '@/character'
 import type { CharacterSummary } from '@/character'
 import type { Message } from '@shared/types'
@@ -26,6 +27,7 @@ export const Route = createFileRoute('/characters/')({
 const PAGE_SIZE = 50
 
 function CharactersGallery() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [characters, setCharacters] = useState<CharacterSummary[]>([])
   const [loading, setLoading] = useState(true)
@@ -49,7 +51,7 @@ function CharactersGallery() {
       const list = await store.list()
       setCharacters(list)
     } catch {
-      setError('Failed to load characters')
+      setError(t('Failed to load characters'))
     } finally {
       setLoading(false)
     }
@@ -63,7 +65,7 @@ function CharactersGallery() {
   const availableTags = useMemo(() => {
     const tagSet = new Set<string>()
     for (const ch of characters) {
-      for (const tag of ch.tags.split(',').map((t) => t.trim()).filter(Boolean)) {
+      for (const tag of ch.tags.split(',').map((_t) => _t.trim()).filter(Boolean)) {
         tagSet.add(tag.toLowerCase())
       }
     }
@@ -86,8 +88,8 @@ function CharactersGallery() {
 
     if (selectedTags.length > 0) {
       result = result.filter((c) => {
-        const cardTags = c.tags.split(',').map((t) => t.trim().toLowerCase())
-        return selectedTags.every((t) => cardTags.includes(t.toLowerCase()))
+        const cardTags = c.tags.split(',').map((_t) => _t.trim().toLowerCase())
+        return selectedTags.every((st) => cardTags.includes(st.toLowerCase()))
       })
     }
 
@@ -238,7 +240,7 @@ function CharactersGallery() {
           onClick={() => setImportOpen(true)}
           variant="light"
         >
-          Import Character
+          {t('Import Character')}
         </Button>
       </Flex>
 
@@ -252,7 +254,7 @@ function CharactersGallery() {
             <Stack align="center" gap="md">
               <Text c="chatbox-error">{error}</Text>
               <Button variant="light" onClick={loadCharacters}>
-                Retry
+                {t('Retry')}
               </Button>
             </Stack>
           </div>
@@ -263,14 +265,14 @@ function CharactersGallery() {
           <div className="py-12 text-center">
             <Stack align="center" gap="md">
               <Text c="dimmed" size="sm">
-                No characters yet.
+                {t('No characters yet.')}
               </Text>
               <Button
                 leftSection={<IconPlus size={18} />}
                 onClick={() => setImportOpen(true)}
                 variant="light"
               >
-                Import Character
+                {t('Import Character')}
               </Button>
             </Stack>
           </div>
@@ -281,7 +283,7 @@ function CharactersGallery() {
           <div className="py-12 text-center">
             <Stack align="center" gap="md">
               <Text c="dimmed" size="sm">
-                No characters match your filters.
+                {t('No characters match your filters.')}
               </Text>
               <Button
                 variant="light"
@@ -291,7 +293,7 @@ function CharactersGallery() {
                   setShowFavoritesOnly(false)
                 }}
               >
-                Clear Filters
+                {t('Clear Filters')}
               </Button>
             </Stack>
           </div>
@@ -320,7 +322,7 @@ function CharactersGallery() {
             {hasMore && (
               <Flex justify="center" mt="xl">
                 <Button variant="light" onClick={handleLoadMore}>
-                  Load More ({filteredCharacters.length - visibleCharacters.length} remaining)
+                  {t('Load More ({{remaining}} remaining)', { remaining: filteredCharacters.length - visibleCharacters.length })}
                 </Button>
               </Flex>
             )}

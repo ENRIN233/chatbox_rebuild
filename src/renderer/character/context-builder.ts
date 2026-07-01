@@ -57,7 +57,7 @@ export function buildCharacterContext(
     result = injectAuthorNote(result, replaceMacros(character.post_history_instructions, character.name, userName))
   }
 
-  // Greeting (only for new conversation)
+  // Greeting (only for new conversation; skipped if greeting was pre-seeded via the greeting picker)
   if (character.first_mes) {
     result = injectFirstMessage(result, character.first_mes, character.name, userName)
   }
@@ -102,6 +102,14 @@ export function injectAuthorNote(messages: Message[], note: string): Message[] {
 
 /**
  * Inject first message (greeting) only when no assistant messages exist.
+ */
+/**
+ * Inject first message (greeting) only when no assistant messages exist.
+ *
+ * When a greeting is pre-seeded via the Character Detail Modal's greeting picker,
+ * the session already has an assistant message, so this function becomes a
+ * no-op. This acts as a safety net: if the seeded message is deleted, the
+ * context builder falls back to the character's first_mes.
  */
 export function injectFirstMessage(
   messages: Message[],

@@ -10,6 +10,7 @@ import {
 } from '@mantine/core'
 import { IconSearch, IconStar, IconStarFilled, IconX } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export interface CharacterGalleryToolbarProps {
   searchQuery: string
@@ -42,6 +43,7 @@ export function CharacterGalleryToolbar({
   totalCount,
   filteredCount,
 }: CharacterGalleryToolbarProps) {
+  const { t } = useTranslation()
   const [localQuery, setLocalQuery] = useState(searchQuery)
 
   // Debounce: sync local state to parent after 300ms
@@ -81,7 +83,7 @@ export function CharacterGalleryToolbar({
       {/* Search + Favorites + Sort row */}
       <Flex gap="sm" align="center" wrap="wrap">
         <TextInput
-          placeholder="Search characters..."
+          placeholder={t('Search characters...') ?? undefined}
           leftSection={<IconSearch size={16} />}
           value={localQuery}
           onChange={(e) => setLocalQuery(e.currentTarget.value)}
@@ -106,7 +108,7 @@ export function CharacterGalleryToolbar({
           color={showFavoritesOnly ? 'yellow' : 'gray'}
           size="lg"
           onClick={onFavoritesToggle}
-          title={showFavoritesOnly ? 'Show all characters' : 'Show favorites only'}
+          title={showFavoritesOnly ? t('Show all characters') : t('Show favorites only')}
         >
           {showFavoritesOnly ? <IconStarFilled size={18} /> : <IconStar size={18} />}
         </ActionIcon>
@@ -114,10 +116,10 @@ export function CharacterGalleryToolbar({
           value={sortValue}
           onChange={handleSortChange}
           data={[
-            { value: 'updated-desc', label: 'Recently Updated' },
-            { value: 'name-asc', label: 'Name A-Z' },
-            { value: 'name-desc', label: 'Name Z-A' },
-            { value: 'updated-asc', label: 'Oldest First' },
+            { value: 'updated-desc', label: t('Recently Updated') },
+            { value: 'name-asc', label: t('Name A-Z') },
+            { value: 'name-desc', label: t('Name Z-A') },
+            { value: 'updated-asc', label: t('Oldest First') },
           ]}
           w={180}
         />
@@ -139,7 +141,7 @@ export function CharacterGalleryToolbar({
         ))}
         {extraTagCount > 0 && (
           <Text size="xs" c="dimmed" span>
-            +{extraTagCount} more
+            {t('+{{count}} more', { count: extraTagCount })}
           </Text>
         )}
         {selectedTags.length > 0 && (
@@ -147,7 +149,7 @@ export function CharacterGalleryToolbar({
             variant="transparent"
             size="sm"
             onClick={onClearTags}
-            title="Clear all tags"
+            title={t('Clear all tags')}
           >
             <IconX size={14} />
           </ActionIcon>
@@ -156,7 +158,7 @@ export function CharacterGalleryToolbar({
 
       {/* Count */}
       <Text size="xs" c="dimmed">
-        Showing {filteredCount} of {totalCount} characters
+        {t('Showing {{filteredCount}} of {{totalCount}} characters', { filteredCount, totalCount })}
       </Text>
     </Stack>
   )

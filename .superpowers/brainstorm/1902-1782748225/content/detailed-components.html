@@ -1,0 +1,72 @@
+<h2>详细设计 · 组件与数据流</h2>
+<p class="subtitle">按顺序展示各部分设计，逐段确认</p>
+
+<div class="section">
+  <h3>一、RegexScript 类型与提取</h3>
+  <div style="background:#f5f5f5;padding:12px;border-radius:8px;font-size:13px;">
+    <pre style="margin:0;font-family:monospace;">
+// 规则类型
+interface RegexScript {
+  findRegex: string      // 匹配模式
+  replaceString: string   // 替换模板（支持 $1, $2 等捕获组）
+  disabled?: boolean      // 是否禁用
+}
+
+// 从角色卡提取
+function extractRegexScripts(card: CharacterCard): RegexScript[] {
+  return (card.extensions?.regex_scripts as RegexScript[] || [])
+    .filter(s => !s.disabled)
+}
+
+// 内置规则 + 角色卡规则合并
+function getMergedScripts(card?: CharacterCard): RegexScript[] {
+  const builtIn = [...]  // status→进度条，scene→标签等
+  const cardScripts = card ? extractRegexScripts(card) : []
+  return [...builtIn, ...cardScripts]
+}</pre>
+  </div>
+</div>
+
+<div class="section">
+  <h3>二、applyRegexScripts — 规则执行顺序</h3>
+  <div class="mockup">
+    <div class="mockup-body" style="padding:12px;font-size:13px;">
+      <ol style="margin:0;padding-left:1.2rem;">
+        <li style="margin-bottom:6px;">按顺序执行每条规则（内置规则优先）</li>
+        <li style="margin-bottom:6px;">每条规则用 <code>new RegExp(findRegex, 'gs')</code> 全局替换</li>
+        <li style="margin-bottom:6px;">替换模板用 <code>replaceString.replace(/\$(\d+)/g, ...)</code> 处理捕获组</li>
+        <li style="margin-bottom:6px;">规则输出是 HTML 片段（含 &lt;div&gt;、&lt;span&gt; 等）</li>
+      </ol>
+    </div>
+  </div>
+  <p style="margin-top:0.5rem;font-size:13px;color:#666;">⚠️ 替换后的 HTML 需要 sanitize → 使用 DOMPurify 或类似方案防 XSS。</p>
+</div>
+
+<div class="section">
+  <h3>三、GALRenderer 组件设计</h3>
+  <p>负责将清洗 + 格式化后的内容渲染成交互 UI。</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin:0.5rem 0;">
+    <div style="background:#e3f2fd;padding:8px 12px;border-radius:6px;font-size:13px;">
+      <strong>📊 StatusBar</strong><br>
+      <span style="font-size:12px;color:#555;">解析键值对 → 多进度条网格</span>
+    </div>
+    <div style="background:#fff3e0;padding:8px 12px;border-radius:6px;font-size:13px;">
+      <strong>📍 SceneTag</strong><br>
+      <span style="font-size:12px;color:#555;">场景位置标签渲染</span>
+    </div>
+    <div style="background:#fce4ec;padding:8px 12px;border-radius:6px;font-size:13px;">
+      <strong>🎴 CGRef</strong><br>
+      <span style="font-size:12px;color:#555;">CG 文件名 → 点击占位符</span>
+    </div>
+    <div style="background:#e8f5e9;padding:8px 12px;border-radius:6px;font-size:13px;">
+      <strong>💬 DanmakuBox</strong><br>
+      <span style="font-size:12px;color:#555;">动态滚动弹幕容器</span>
+    </div>
+    <div style="background:#f3e5f5;padding:8px 12px;border-radius:6px;font-size:13px;">
+      <strong>🔘 TagSwitcher</strong><br>
+      <span style="font-size:12px;color:#555;">可点击标签页/折叠面板</span>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:1rem;">这部分的详细设计看起来对吗？确认后继续到 GALRenderer 内部设计和集成点。</p>

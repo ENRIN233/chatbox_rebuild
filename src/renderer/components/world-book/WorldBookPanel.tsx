@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Stack, Text, Button, Group, Loader, Alert } from '@mantine/core'
 import { IconPlus, IconAlertCircle, IconBookOff } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from '@tanstack/react-router'
 import { getWorldBookStore } from '@/character/world-book'
 import { WorldBookEntryItem } from './WorldBookEntryItem'
 import { WorldBookImportDialog } from './WorldBookImportDialog'
@@ -13,6 +14,7 @@ interface WorldBookPanelProps {
 
 export function WorldBookPanel({ onBookSelect, selectedBookId }: WorldBookPanelProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const [books, setBooks] = useState<Array<{ id: string; name: string; entryCount: number }>>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -26,7 +28,7 @@ export function WorldBookPanel({ onBookSelect, selectedBookId }: WorldBookPanelP
       const list = await store.list()
       setBooks(list)
     } catch {
-      setError(t('Failed to load world books.'))
+      setError(t('Failed to load world books.') as string)
     } finally {
       setLoading(false)
     }
@@ -49,6 +51,14 @@ export function WorldBookPanel({ onBookSelect, selectedBookId }: WorldBookPanelP
   const handleImported = useCallback((_bookId: string) => {
     loadBooks()
   }, [loadBooks])
+
+  const handleClick = useCallback((bookId: string) => {
+    if (onBookSelect) {
+      onBookSelect(bookId)
+    } else {
+      navigate({ to: '/settings/world-book/$bookId', params: { bookId } })
+    }
+  }, [onBookSelect, navigate])
 
   if (loading) {
     return (
@@ -88,9 +98,9 @@ export function WorldBookPanel({ onBookSelect, selectedBookId }: WorldBookPanelP
         {books.map((book) => (
           <div
             key={book.id}
-            onClick={() => onBookSelect?.(book.id)}
+            onClick={() => handleClick(book.id)}
             style={{
-              cursor: onBookSelect ? 'pointer' : undefined,
+              cursor: 'pointer',
               outline: selectedBookId === book.id ? '2px solid var(--mantine-color-blue-5)' : undefined,
               borderRadius: 'var(--mantine-radius-sm)',
             }}

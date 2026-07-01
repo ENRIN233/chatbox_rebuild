@@ -18,9 +18,7 @@ const mockConnection = vi.hoisted(() => ({
 
 vi.mock('@capacitor-community/sqlite', () => ({
   CapacitorSQLite: {},
-  SQLiteConnection: vi.fn(function () {
-    return mockConnection
-  }),
+  SQLiteConnection: vi.fn(() => mockConnection),
 }))
 
 function makeRecord(overrides: Partial<SessionMetaRecord> & { id: string }): SessionMetaRecord {

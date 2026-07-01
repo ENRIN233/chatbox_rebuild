@@ -1,0 +1,92 @@
+<h2>集成方案 · 文件结构与 Message.tsx 接入</h2>
+<p class="subtitle">完整文件清单和渲染集成点</p>
+
+<div class="section">
+  <h3>新增文件</h3>
+  <div style="background:#f5f5f5;border-radius:8px;padding:12px;font-size:13px;font-family:monospace;">
+    src/renderer/character/<br>
+    <span style="color:#1976d2;">├── regex-scripts.ts</span>         ← RegexScript 类型 + 提取 + apply 函数<br>
+    <span style="color:#388e3c;">├── gal-renderer.tsx</span>         ← GALRenderer + StatusBar + DanmakuBox 组件<br>
+    <span style="color:#e65100;">└── gal.css</span>                    ← 动画、进度条、弹幕样式
+  </div>
+</div>
+
+<div class="section">
+  <h3>修改文件</h3>
+  <div style="background:#f5f5f5;border-radius:8px;padding:12px;font-size:13px;font-family:monospace;">
+    src/renderer/character/<br>
+    <span style="color:#ff6f00;">M  index.ts</span>                    ← 导出新模块<br>
+    <span style="color:#ff6f00;">M  greeting-utils.ts</span>           ← 重构 cleanGalContent → 第二阶段清理<br>
+    <span style="color:#ff6f00;">M  context-builder.ts</span>          ← 可选：注入 regex_scripts 到上下文<br><br>
+    src/renderer/components/chat/<br>
+    <span style="color:#ff6f00;">M  Message.tsx</span>                 ← 集成 GALRenderer 渲染管线
+  </div>
+</div>
+
+<div class="section">
+  <h3>Message.tsx 集成点</h3>
+  <div class="mockup">
+    <div class="mockup-body" style="padding:12px;font-size:13px;">
+      <div style="margin-bottom:8px;color:#666;">当前代码（已改）：</div>
+      <pre style="background:#f5f5f5;padding:8px;border-radius:4px;font-size:12px;margin:0;">
+{shouldCleanGal ? cleanGalContent(item.text || '') : item.text || ''}</pre>
+      <div style="margin:8px 0;color:#666;">改为：</div>
+      <pre style="background:#e8f5e9;padding:8px;border-radius:4px;font-size:12px;margin:0;">
+{shouldCleanGal
+  ? &lt;GALRenderer
+      content={item.text || ''}
+      card={characterCard}
+    /&gt;
+  : item.text || ''
+}</pre>
+      <p style="margin-top:8px;color:#888;font-size:12px;">GALRenderer 内部自动执行：applyRegexScripts → cleanGalContent → 渲染</p>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>GALRenderer 内部逻辑</h3>
+  <div class="mockup">
+    <div class="mockup-body" style="padding:12px;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;">
+        <span style="background:#e3f2fd;padding:4px 8px;border-radius:4px;">raw text</span>
+        <span>→</span>
+        <span style="background:#fff3e0;padding:4px 8px;border-radius:4px;">getMergedScripts(card)</span>
+        <span>→</span>
+        <span style="background:#fff3e0;padding:4px 8px;border-radius:4px;">applyRegexScripts</span>
+        <span>→</span>
+        <span style="background:#fce4ec;padding:4px 8px;border-radius:4px;">cleanGalContent</span>
+        <span>→</span>
+        <span style="background:#e8f5e9;padding:4px 8px;border-radius:4px;">DOMPurify</span>
+        <span>→</span>
+        <span style="background:#e8f5e9;padding:4px 8px;border-radius:4px;">渲染 HTML</span>
+      </div>
+      <div style="margin-top:12px;font-size:12px;color:#888;">
+        GALRenderer 接收 <code>content</code> 和 <code>card?</code> 两个 props。<br>
+        如果没有 character card（非角色会话），直接 fallback 到 cleanGalContent。<br>
+        card 为 undefined 时跳过 regex_scripts 阶段。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>状态管理</h3>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:13px;">
+    <div style="background:#f3e5f5;padding:8px 12px;border-radius:6px;flex:1;">
+      <strong>DanmakuBox</strong><br>
+      <span style="font-size:12px;color:#555;">hover 暂停 / 继续动画。展开/收起弹幕列表。</span>
+    </div>
+    <div style="background:#e3f2fd;padding:8px 12px;border-radius:6px;flex:1;">
+      <strong>CGRef</strong><br>
+      <span style="font-size:12px;color:#555;">点击展开缩略图浮层</span>
+    </div>
+    <div style="background:#e8f5e9;padding:8px 12px;border-radius:6px;flex:1;">
+      <strong>TagSwitcher</strong><br>
+      <span style="font-size:12px;color:#555;">当前选中的信息层 tab</span>
+    </div>
+  </div>
+  <p style="margin-top:0.5rem;font-size:12px;color:#888;">均为本地组件状态（useState），无需全局 store。</p>
+</div>
+
+<p class="subtitle" style="margin-top:1rem;">集成方案确认后，我写设计文档并进入实施计划。</p>

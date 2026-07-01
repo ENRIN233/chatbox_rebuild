@@ -105,7 +105,6 @@ import KnowledgeBaseMenu from '../knowledge-base/KnowledgeBaseMenu'
 import ModelSelector from '../ModelSelector'
 import MCPMenu from '../mcp/MCPMenu'
 import { FileMiniCard, ImageMiniCard, LinkMiniCard } from './Attachments'
-import { ScriptPanel } from '@/components/script/ScriptPanel'
 import { ImageUploadInput } from './ImageUploadInput'
 import {
   cleanupFile,
@@ -118,6 +117,7 @@ import {
   storeLinkPromise,
 } from './preprocessState'
 import TokenCountMenu from './TokenCountMenu'
+import { TokenUsageBar } from './TokenUsageBar'
 
 export type InputBoxPayload = {
   constructedMessage: Message
@@ -1542,10 +1542,6 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
               </Flex>
             )}
 
-            {/* Script Panel */}
-            <div id="script-container" style={{ display: 'none' }} />
-            <ScriptPanel />
-
             {/* Toolbar Row */}
             <Flex align="center" gap={0} className="shrink-0 w-full" justify="space-between">
               {/* Hidden file inputs */}
@@ -1723,21 +1719,13 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   contextWindowKnown={contextWindowKnown}
                   onAutoCompactionChange={sessionId && !isNewSession ? handleAutoCompactionChange : undefined}
                 >
-                  <Flex
-                    align="center"
-                    gap="2"
-                    className={`shrink-0 text-xs cursor-pointer hover:text-chatbox-tint-secondary transition-colors px-2 py-1 rounded-lg hover:bg-[var(--chatbox-background-tertiary)] ${
-                      tokenPercentage && tokenPercentage > 80 ? 'text-red-500' : 'text-chatbox-tint-tertiary'
-                    }`}
-                  >
-                    <ScalableIcon icon={IconArrowUp} size={14} />
-                    {isCalculating && <Loader size={10} />}
-                    <Text span size="xs" className="whitespace-nowrap" c="inherit">
-                      {isCalculating ? '~' : ''}
-                      {formatNumber(totalTokens)}
-                      {tokenPercentage !== null && tokenPercentage > 10 && ` (${tokenPercentage}%)`}
-                    </Text>
-                  </Flex>
+                  <TokenUsageBar
+                    totalTokens={totalTokens}
+                    currentInputTokens={currentInputTokens}
+                    contextTokens={contextTokens}
+                    contextWindow={effectiveContextWindow ?? 0}
+                    isCalculating={isCalculating}
+                  />
                 </TokenCountMenu>
 
                 {/* Model Selector */}

@@ -1,0 +1,63 @@
+.token-usage-bar {
+  padding: 0 4px;
+  cursor: pointer;
+}
+
+.token-usage-bar .bar-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--mantine-color-gray-2);
+  overflow: hidden;
+  display: flex;
+  gap: 2px;
+}
+
+.token-usage-bar .bar-segment {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.token-usage-bar .bar-segment.input {
+  background: var(--mantine-color-blue-5);
+}
+
+.token-usage-bar .bar-segment.context {
+  background: var(--mantine-color-chatbox-brand-filled);
+}
+
+.token-usage-bar .bar-track.green {
+  --bar-color: var(--mantine-color-green-5);
+}
+
+.token-usage-bar .bar-track.yellow {
+  --bar-color: var(--mantine-color-yellow-5);
+}
+
+.token-usage-bar .bar-track.orange {
+  --bar-color: var(--mantine-color-orange-5);
+}
+
+.token-usage-bar .bar-track.red {
+  --bar-color: var(--mantine-color-red-5);
+}
+
+@keyframes token-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.token-usage-bar .bar-track.pulse {
+  animation: token-pulse 2s ease-in-out infinite;
+}
+
+@keyframes token-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.token-usage-bar .bar-track.shimmer {
+  background: linear-gradient(90deg, #e9ecef 25%, #f8f9fa 50%, #e9ecef 75%);
+  background-size: 200% 100%;
+  animation: token-shimmer 1.5s ease-in-out infinite;
+}

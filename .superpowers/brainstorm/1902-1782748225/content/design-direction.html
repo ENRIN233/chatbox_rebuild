@@ -1,0 +1,90 @@
+<h2>GAL 渲染效果对比</h2>
+<p class="subtitle">同样的原始消息，三种处理方式的实际显示效果</p>
+
+<p style="margin-bottom:0.5rem;font-size:13px;color:#999;">
+  原始 AI 输出内容（含 GAL 标记）:
+</p>
+<div class="mockup" style="margin-bottom:1.5rem;">
+  <div class="mockup-body" style="padding:12px;font-size:12px;color:#999;background:#f8f8f8;font-family:monospace;">
+    &lt;Gal&gt;&lt;/Gal&gt;<br>
+    &lt;status&gt;❤️好感度: 85/100&emsp;💢欲求: 60/100&lt;/status&gt;<br>
+    &lt;CG&gt;afternoon_cafe.png&lt;/CG&gt;<br>
+    你今天看起来心情不错呢。要一起喝杯咖啡吗？<br>
+    &lt;scene&gt;喫茶店・店内&lt;/scene&gt;<br>
+    （她微笑着看向你，眼神中带着期待）
+  </div>
+</div>
+
+<div class="cards">
+  <div class="card" data-choice="strip-only" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f5f5f5;padding:12px;border-bottom:1px solid #eee;">
+      <div style="font-size:11px;font-weight:600;color:#4caf50;margin-bottom:6px;">✅ Strip 模式（当前）</div>
+      <div style="background:white;border-radius:6px;padding:10px;font-size:13px;line-height:1.5;">
+        你今天看起来心情不错呢。要一起喝杯咖啡吗？<br><br>
+        （她微笑着看向你，眼神中带着期待）
+      </div>
+    </div>
+    <div class="card-body">
+      <p>所有 GAL 标记被完全剥离，只保留纯文本对话。</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="rich-render" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f5f5f5;padding:12px;border-bottom:1px solid #eee;">
+      <div style="font-size:11px;font-weight:600;color:#1976d2;margin-bottom:6px;">🎨 富渲染模式</div>
+      <div style="background:white;border-radius:6px;padding:10px;font-size:13px;line-height:1.5;">
+        <div style="display:flex;gap:12px;margin-bottom:8px;font-size:12px;">
+          <div style="flex:1;">
+            <span>❤️ 好感度</span>
+            <div style="background:#e0e0e0;border-radius:4px;height:8px;margin-top:2px;">
+              <div style="background:#e91e63;width:85%;height:8px;border-radius:4px;"></div>
+            </div>
+          </div>
+          <div style="flex:1;">
+            <span>💢 欲求</span>
+            <div style="background:#e0e0e0;border-radius:4px;height:8px;margin-top:2px;">
+              <div style="background:#ff9800;width:60%;height:8px;border-radius:4px;"></div>
+            </div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:#888;margin-bottom:6px;">📍 喫茶店・店内</div>
+        <div>
+          你今天看起来心情不错呢。要一起喝杯咖啡吗？<br><br>
+          （她微笑着看向你，眼神中带着期待）
+        </div>
+        <div style="font-size:10px;color:#bbb;margin-top:6px;">🎴 afternoon_cafe.png</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <p>&lt;status&gt; → 进度条、&lt;scene&gt; → 位置标签、&lt;CG&gt; → 图片引用。通过 regex_scripts 控制格式。</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="interactive" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f5f5f5;padding:12px;border-bottom:1px solid #eee;">
+      <div style="font-size:11px;font-weight:600;color:#7b1fa2;margin-bottom:6px;">🎮 交互式渲染</div>
+      <div style="background:white;border-radius:6px;padding:10px;font-size:13px;line-height:1.5;">
+        <div style="display:flex;gap:4px;margin-bottom:8px;">
+          <span style="background:#e3f2fd;padding:2px 8px;border-radius:12px;font-size:11px;cursor:pointer;">📊 状态</span>
+          <span style="background:#fce4ec;padding:2px 8px;border-radius:12px;font-size:11px;cursor:pointer;">🎴 CG</span>
+          <span style="background:#e8f5e9;padding:2px 8px;border-radius:12px;font-size:11px;cursor:pointer;">📍 场景</span>
+          <span style="background:#fff3e0;padding:2px 8px;border-radius:12px;font-size:11px;cursor:pointer;">💬 弹幕</span>
+        </div>
+        <div>
+          你今天看起来心情不错呢。要一起喝杯咖啡吗？<br><br>
+          （她微笑着看向你，眼神中带着期待）
+        </div>
+        <div style="margin-top:8px;padding:8px;background:#f3e5f5;border-radius:6px;font-size:11px;color:#666;">
+          <strong>📺 弹幕</strong><br>
+          <span style="color:#e91e63;">» 好甜啊这两人</span><br>
+          <span style="color:#2196f3;">» 咖啡厅约会是经典场景</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <p>在富渲染之上，增加可点击标签页切换、折叠面板、弹幕动效等视觉小说 UI。</p>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:1rem;">点击你倾向的方向，或者告诉我你还想要的其他能力。</p>

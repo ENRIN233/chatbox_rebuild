@@ -9,6 +9,7 @@ import type { CharacterCard } from '@/character'
 import { ScalableIcon } from '@/components/common/ScalableIcon'
 import { ImageInStorage } from '@/components/Image'
 import { CharacterStyleEditor } from '@/components/character/CharacterStyleEditor'
+import { CharacterVoiceSettings } from '@/components/character/CharacterVoiceSettings'
 
 export interface CharacterDetailModalProps {
   characterId: string | null
@@ -38,6 +39,7 @@ export function CharacterDetailModal({
   const [favorited, setFavorited] = useState(false)
   const [showStyleEditor, setShowStyleEditor] = useState(false)
   const [messageStyle, setMessageStyle] = useState<CharacterMessageStyle | null>(null)
+  const [showVoiceSettings, setShowVoiceSettings] = useState(false)
 
   const loadCard = useCallback(async () => {
     if (!characterId) {
@@ -432,6 +434,25 @@ export function CharacterDetailModal({
                     setMessageStyle(null)
                   }}
                 />
+              )}
+            </Stack>
+
+            {/* Voice Settings */}
+            <Stack gap={4}>
+              <Flex justify="space-between" align="center">
+                <Text fw={600} size="sm" c="chatbox-secondary">
+                  {t('Voice')}
+                </Text>
+                <Button
+                  size="xs"
+                  variant="light"
+                  onClick={() => setShowVoiceSettings(!showVoiceSettings)}
+                >
+                  {showVoiceSettings ? 'Hide Voice' : 'Customize Voice'}
+                </Button>
+              </Flex>
+              {showVoiceSettings && characterId && (
+                <CharacterVoiceSettings characterId={characterId} />
               )}
             </Stack>
 

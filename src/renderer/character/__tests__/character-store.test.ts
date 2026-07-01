@@ -66,13 +66,13 @@ describe('characterStore', () => {
       mockStorage.getItem.mockResolvedValue({ list: [], detail: {} })
       const id = await store.create(CharacterCardSchema.parse({ name: 'TestChar' }))
       expect(id).toBeTruthy()
-      expect(mockStorage.setItem).toHaveBeenCalled()
+      expect(mockStorage.setItemNow).toHaveBeenCalled()
     })
 
     it('stores character data under the characters key', async () => {
       mockStorage.getItem.mockResolvedValue({ list: [], detail: {} })
       const id = await store.create(CharacterCardSchema.parse({ name: 'TestChar' }))
-      const setCall = mockStorage.setItem.mock.calls.find(c => c[0] === 'characters')
+      const setCall = mockStorage.setItemNow.mock.calls.find(c => c[0] === 'characters')
       expect(setCall).toBeDefined()
       const data = setCall![1] as Record<string, unknown>
       expect((data.detail as Record<string, unknown>)[id]).toHaveProperty('name', 'TestChar')
@@ -107,7 +107,7 @@ describe('characterStore', () => {
         detail: { [id]: card },
       })
       await store.delete(id)
-      const setCall = mockStorage.setItem.mock.calls.find(c => c[0] === 'characters')
+      const setCall = mockStorage.setItemNow.mock.calls.find(c => c[0] === 'characters')
       const data = setCall![1] as Record<string, unknown>
       expect((data.detail as Record<string, unknown>)[id]).toBeUndefined()
     })
@@ -127,7 +127,7 @@ describe('characterStore', () => {
         detail: { [id]: card },
       })
       await store.update(id, { name: 'Alice Updated', tags: 'new-tag' })
-      const setCall = mockStorage.setItem.mock.calls.find(c => c[0] === 'characters')
+      const setCall = mockStorage.setItemNow.mock.calls.find(c => c[0] === 'characters')
       const data = setCall![1] as Record<string, unknown>
       expect((data.detail as Record<string, unknown>)[id]).toHaveProperty('name', 'Alice Updated')
       const summary = (data.list as Array<Record<string, unknown>>).find(s => s.id === id)
@@ -217,7 +217,7 @@ describe('characterStore', () => {
       expect(key).toContain('char_avatar:char-id')
       expect(mockStorage.setBlob).toHaveBeenCalled()
       // Summary should be updated with avatarBlobKey
-      const setCall = mockStorage.setItem.mock.calls.find(c => c[0] === 'characters')
+      const setCall = mockStorage.setItemNow.mock.calls.find(c => c[0] === 'characters')
       const data = setCall![1] as Record<string, unknown>
       const summary = (data.list as Array<Record<string, unknown>>).find(s => s.id === 'char-id')
       expect(summary).toHaveProperty('avatarBlobKey', key)

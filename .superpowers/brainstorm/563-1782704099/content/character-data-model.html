@@ -1,0 +1,96 @@
+<h2>📐 角色数据模型</h2>
+<p class="subtitle">Character V2 字段 → Chatbox 内部模型映射</p>
+
+<div class="mockup" style="margin-bottom:16px;">
+  <div class="mockup-header">CharacterCardSchema (Zod)</div>
+  <pre style="font-size:0.7rem;line-height:1.4;text-align:left;padding:8px;background:rgba(0,0,0,0.2);border-radius:4px;overflow-x:auto;">
+export const CharacterCardSchema = z.object({
+  // ── 核心字段 ──
+  name: z.string(),
+  description: z.string().default(''),
+  personality: z.string().default(''),
+  scenario: z.string().default(''),
+  first_mes: z.string().default(''),         // 开场白
+  mes_example: z.string().default(''),       // 对话示例
+
+  // ── 增强字段 ──
+  system_prompt: z.string().default(''),     // 附加系统指令
+  post_history_instructions: z.string().default(''), // 深度注入/越狱
+  alternate_greetings: z.array(z.string()).default([]),
+
+  // ── 元数据 ──
+  tags: z.string().default(''),
+  creator: z.string().default(''),
+  character_version: z.string().default(''),
+  extensions: z.record(z.unknown()).default({}),
+})
+  </pre>
+</div>
+
+<div class="section">
+  <h3>存储架构</h3>
+  <p>新增三个存储维度：</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;">
+    <div style="background:rgba(59,130,246,0.1);padding:10px;border-radius:8px;">
+      <strong>🗂️ Character Gallery</strong><br>
+      <span style="font-size:0.8rem;">
+        electron-store key: <code>characters</code><br>
+        角色列表索引（id → metadata）<br>
+        独立于 session 存储
+      </span>
+    </div>
+    <div style="background:rgba(59,130,246,0.1);padding:10px;border-radius:8px;">
+      <strong>🖼️ Avatar Blob</strong><br>
+      <span style="font-size:0.8rem;">
+        electron-store blob<br>
+        角色 PNG 图片数据<br>
+        用于渲染头像
+      </span>
+    </div>
+    <div style="background:rgba(59,130,246,0.1);padding:10px;border-radius:8px;">
+      <strong>🔗 Session 绑定</strong><br>
+      <span style="font-size:0.8rem;">
+        Session.characterId → Character.id<br>
+        Session.assistantAvatarKey → blob key<br>
+        可选关联，不绑定不影响已有 session
+      </span>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>角色库 CRUD 接口</h3>
+  <pre style="font-size:0.75rem;line-height:1.4;background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;overflow-x:auto;">
+interface CharacterStore {
+  // 列出所有角色（画廊视图用）
+  list(): Promise&lt;CharacterSummary[]&gt;
+
+  // 获取完整角色卡
+  get(id: string): Promise&lt;CharacterCard | null&gt;
+
+  // 从 PNG/JSON 导入
+  import(file: File): Promise&lt;CharacterCard&gt;
+
+  // 导出为 JSON 或 PNG
+  export(id: string, format: 'png' | 'json'): Promise&lt;Blob&gt;
+
+  // 增删改
+  create(card: CharacterCard): Promise&lt;string&gt;
+  update(id: string, card: Partial&lt;CharacterCard&gt;): Promise&lt;void&gt;
+  delete(id: string): Promise&lt;void&gt;
+
+  // 头像读写
+  getAvatarBlob(id: string): Promise&lt;Blob | null&gt;
+  setAvatarBlob(id: string, blob: Blob): Promise&lt;string&gt;
+}
+  </pre>
+</div>
+
+<div style="margin-top:16px;padding:12px;background:rgba(34,197,94,0.1);border-radius:8px;">
+<strong>✅ 关键设计决策：</strong><br>
+• Character 是独立实体，不绑定 session — 可在不同聊天中复用<br>
+• 角色卡数据存为纯 JSON（可序列化），不用复杂 ORM<br>
+• 头像图片走现有 <code>electron-store</code> blob 系统（与现有附件/图片同层）<br>
+• Session 新增可选字段 <code>characterId</code>，非角色 session 零影响<br>
+• 角色画廊页面 ≈ 类似 copilot 列表页的设计模式
+</div>
